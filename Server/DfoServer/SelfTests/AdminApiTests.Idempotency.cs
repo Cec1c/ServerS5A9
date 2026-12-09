@@ -162,5 +162,72 @@ internal static partial class AdminApiTests
             for (int i = 0; i < 2; i++) await boundary(Request("invalid\tkey", path: route), Write);
         }
         That(writes == authorizedWrites + 10, "player extensions and case aliases never share the management replay cache");
+
+        foreach (bool clientPages in new[] { false, true })
+        {
+            var isolated = GmWebServer.CreateRequestBoundary(23103, clientPages, () => [], gmToken: "test-admin-token");
+            foreach (string route in new[] { "/API/WOODPECKER/GM/session", "/WOODPECKER/GM/review", "/API/V1/ANTI-CHEAT/WOODPECKER-REPORTS/1/review" })
+            {
+                int before = writes;
+                var unauthenticated = Request("alias-retry", path: route);
+                unauthenticated.Connection.RemoteIpAddress = IPAddress.Parse("192.0.2.10");
+                await isolated(unauthenticated, Write);
+                That(unauthenticated.Response.StatusCode == 403 && writes == before && unauthenticated.Request.Body.Position == 0 &&
+                    !unauthenticated.Response.Headers.ContainsKey("X-Idempotency-Replayed"),
+                    "remote alias without GM token is rejected before body/cache access, clientPages=" + clientPages);
+                for (int i = 0; i < 2; i++)
+                {
+                    var localAlias = Request("alias-retry", path: route);
+                    await isolated(localAlias, Write);
+                    That(localAlias.Response.StatusCode == 201 && writes == before + i + 1 &&
+                        !localAlias.Response.Headers.ContainsKey("X-Idempotency-Replayed"),
+                        "local Woodpecker alias always reaches downstream session authorization, clientPages=" + clientPages);
+                }
+                var malformedAlias = Request("invalid\tkey", path: route);
+                await isolated(malformedAlias, Write);
+                That(malformedAlias.Response.StatusCode == 201 && writes == before + 3,
+                    "Woodpecker aliases bypass management key validation even with client pages disabled");
+            }
+            // Keep the existing case-sensitive /api token-path rule: remote authorization accepts these mixed-case aliases.
+            foreach (string route in new[] { "/api/WOODPECKER/GM/session", "/api/V1/ANTI-CHEAT/WOODPECKER-REPORTS/1/review" })
+            {
+                int before = writes;
+                var missingToken = Request("remote-alias", path: route);
+                missingToken.Connection.RemoteIpAddress = IPAddress.Parse("192.0.2.10");
+                await isolated(missingToken, Write);
+                That(missingToken.Response.StatusCode == 403 && writes == before && missingToken.Request.Body.Position == 0,
+                    "mixed-case alias requires the GM token before downstream authorization");
+                for (int i = 0; i < 2; i++)
+                {
+                    var remoteAlias = Request("remote-alias", path: route);
+                    remoteAlias.Connection.RemoteIpAddress = missingToken.Connection.RemoteIpAddress;
+                    remoteAlias.Request.Headers["X-GM-Token"] = "test-admin-token";
+                    await isolated(remoteAlias, Write);
+                    That(remoteAlias.Response.StatusCode == 201 && writes == before + i + 1 &&
+                        !remoteAlias.Response.Headers.ContainsKey("X-Idempotency-Replayed"),
+                        "authenticated remote alias still runs its own downstream session checks on every request");
+                }
+            }
+            foreach (string route in new[] { "/API/INVITE/claim", "/API/FAME/view", "/API/WOODPECKER/report", "/CLIENT/test",
+                "/COMM-HTDOCS/PAY/CLIENT/DNF/api/recharge" })
+            {
+                int before = writes;
+                var playerAlias = Request("invalid\tkey", path: route);
+                await isolated(playerAlias, Write);
+                That(playerAlias.Response.StatusCode == (clientPages ? 201 : 400) && writes == before + (clientPages ? 1 : 0),
+                    "player/recharge aliases are excluded from management idempotency only when clientPages is enabled");
+            }
+            int priorRejection = writes;
+            var wrongPort = Request(path: "/API/WOODPECKER/GM/session");
+            wrongPort.Request.Host = new HostString("127.0.0.1", 23104);
+            wrongPort.Connection.LocalPort = 23104;
+            await isolated(wrongPort, Write);
+            var managementOff = GmWebServer.CreateRequestBoundary(0, clientPages, () => [], gmToken: "test-admin-token");
+            var disabledPort = Request(path: "/API/WOODPECKER/GM/session");
+            await managementOff(disabledPort, Write);
+            That(wrongPort.Response.StatusCode == 403 && disabledPort.Response.StatusCode == 404 && writes == priorRejection &&
+                wrongPort.Request.Body.Position == 0 && disabledPort.Request.Body.Position == 0,
+                "case aliases retain the existing management-port isolation and disabled-port rejection");
+        }
     }
 }

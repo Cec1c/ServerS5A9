@@ -69,7 +69,7 @@ internal static partial class GmWebServer
             context.Response.Headers["Content-Security-Policy"] = clientPath || woodpeckerGmPath
                 ? "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
                 : "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
-            if (!clientPath && !woodpeckerGmPath && !HasIndependentWebAuthorization(reqPath, clientPages))
+            if (!clientPath && !woodpeckerGmPath)
             {
                 if (managementPort == 0)
                 {
@@ -115,7 +115,7 @@ internal static partial class GmWebServer
             }
             // Player extensions and Woodpecker use their own ticket/session authorization inside their endpoints.
             // Only the management writes authorized above participate in this cache.
-            if (!clientPath && !woodpeckerGmPath)
+            if (!clientPath && !woodpeckerGmPath && !HasIndependentWebAuthorization(reqPath, clientPages))
                 await idempotency.InvokeAsync(context, next);
             else
                 await next(context);
@@ -126,10 +126,12 @@ internal static partial class GmWebServer
 
     // ASP.NET route matching ignores case. Exclude aliases as well, without changing the existing boundary's access rules.
     // These endpoints authenticate downstream and must never replay before their own ticket/session checks.
-    static readonly string[] IndependentWebRoots = ["/client", RechargeRoot.TrimEnd('/'), "/fame-rank", "/api/fame", "/invite", "/api/invite",
-        "/woodpecker", "/api/woodpecker", "/api/v1/anti-cheat/woodpecker-reports", "/local/player-stats"];
-    static bool HasIndependentWebAuthorization(PathString path, bool clientPages) => clientPages &&
-        IndependentWebRoots.Any(prefix => path.StartsWithSegments(prefix, StringComparison.OrdinalIgnoreCase));
+    static readonly string[] WoodpeckerGmRoots = ["/woodpecker/gm", "/api/woodpecker/gm", "/api/v1/anti-cheat/woodpecker-reports"];
+    static readonly string[] ClientExtensionRoots = ["/client", RechargeRoot.TrimEnd('/'), "/fame-rank", "/api/fame", "/invite", "/api/invite",
+        "/woodpecker", "/api/woodpecker", "/local/player-stats"];
+    static bool HasIndependentWebAuthorization(PathString path, bool clientPages) =>
+        WoodpeckerGmRoots.Any(prefix => path.StartsWithSegments(prefix, StringComparison.OrdinalIgnoreCase)) ||
+        clientPages && ClientExtensionRoots.Any(prefix => path.StartsWithSegments(prefix, StringComparison.OrdinalIgnoreCase));
 
     // 令牌门：请求头 X-GM-Token 或 Cookie 直接放行；GET 的查询串 k 校验通过后种 HttpOnly 同站 Cookie 并 302 去掉 k。
     static TokenGate Authorize(HttpContext context, string expected)
