@@ -50,6 +50,13 @@ public static class ServerApplication
             Console.WriteLine(ServerCommand.Usage);
             return 0;
         }
+        if (command.Kind == ServerCommandKind.SelfTestAdmin)
+        {
+            SqliteDatabaseBootstrap.EnableRuntimePooling();
+            try { await AdminApiTests.RunAsync(); }
+            finally { SqliteDatabaseBootstrap.ReleaseRuntimePool(); }
+            return 0;
+        }
         if (command.Kind == ServerCommandKind.SelfTestRegistration)
         {
             SqliteDatabaseBootstrap.EnableRuntimePooling();

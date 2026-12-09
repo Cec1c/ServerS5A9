@@ -16,7 +16,7 @@ namespace DfoServer.Infrastructure;
 
 // GM 站点的数据实现：在线信息取自协议层共用的 OnlineSessionDirectory，账号与角色经 game.db 只读查询；
 // 写命令经服务进程内的开发 GM 执行器（command），小退走在线目录，金币邮件走 MailboxService.Deliver。
-internal sealed class GmWebData(ServerOptions options, DateTimeOffset startedAt, OnlineSessionDirectory online, GmAccountDirectory accounts,
+internal sealed partial class GmWebData(ServerOptions options, DateTimeOffset startedAt, OnlineSessionDirectory online, GmAccountDirectory accounts,
     Func<string, string> command, MailboxService mailbox, GoldLimitCatalog goldLimits, GmItemExtras? items, GmAudit audit,
     RaidEntryStore? sharedRaidWindows = null, GameWorld.Events.EventResourceCatalog? eventResources = null,
     Func<CashShopPromotionCatalog>? promotions = null, CashShopPromotionConfiguration? promotionConfiguration = null,
@@ -24,7 +24,8 @@ internal sealed class GmWebData(ServerOptions options, DateTimeOffset startedAt,
     GmAccountManagement? accountManagement = null, GmProgressManagement? progressManagement = null, GmSocialManagement? socialManagement = null,
     RaidStartConfiguration? raidStartConfiguration = null, GmAppearanceManagement? appearanceManagement = null,
     RuntimeBanGuard? banGuard = null, GmTelemetryStore? telemetry = null, GmNoticeSender? noticeSender = null,
-    CharacterRepository? characterRepository = null, AccountOwners? accountOwners = null) : IGmWebData
+    CharacterRepository? characterRepository = null, AccountOwners? accountOwners = null,
+    string pvfChecksum = "", Network.Relay.IPartyRelay? partyRelay = null) : IGmWebData
 {
     public GmAudit Audit => audit;
 

@@ -13,7 +13,7 @@ namespace DfoServer;
 
 internal static class RegistrationTests
 {
-    internal static async Task RunCoreAsync()
+    internal static async Task RunCoreAsync(bool autoRegister = true)
     {
         int checks = TestCheck.Count;
         string folder = Path.Combine(Path.GetTempPath(), "ServerS5A9-registration-" + Guid.NewGuid().ToString("N"));
@@ -22,7 +22,7 @@ internal static class RegistrationTests
         {
             string path = Path.Combine(folder, "game.db");
             var repository = new AuthenticationRepository(path);
-            var authentication = new AuthenticationService(repository);
+            var authentication = new AuthenticationService(repository, autoRegister: autoRegister);
             var owners = new AccountOwners();
             var service = new RegistrationService(authentication, repository, owners);
             foreach (string account in new[] { "", new string('a', 31), "bad name", "用户名" })
@@ -93,7 +93,7 @@ internal static class RegistrationTests
                 TestCheck.That(!failedReady.Task.IsCompletedSuccessfully, "missing certificate fails closed before listener readiness");
             }
             RejectOptions(new Dictionary<string, string> { ["--registration-port"] = "23100", ["--registration-certificate"] = Path.Combine(folder, "missing.pfx") });
-            await RunHttpsBoundary(folder, path, owners);
+            await RunHttpsBoundary(folder, path, owners, autoRegister);
             Console.WriteLine($"PASS {TestCheck.Count - checks} public registration assertions");
         }
         finally
@@ -102,7 +102,7 @@ internal static class RegistrationTests
         }
     }
 
-    static async Task RunHttpsBoundary(string folder, string dbPath, AccountOwners owners)
+    static async Task RunHttpsBoundary(string folder, string dbPath, AccountOwners owners, bool autoRegister)
     {
         string pfxPath = Path.Combine(folder, "test-cert.pfx");
         using (var key = RSA.Create(2048))
@@ -122,7 +122,7 @@ internal static class RegistrationTests
             port = ((IPEndPoint)socket.LocalEndpoint).Port;
         }
         var repository = new AuthenticationRepository(dbPath);
-        var auth = new AuthenticationService(repository);
+        var auth = new AuthenticationService(repository, autoRegister: autoRegister);
         var registration = new RegistrationService(auth, repository, owners);
         var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using var stop = new CancellationTokenSource();
@@ -135,8 +135,14 @@ internal static class RegistrationTests
             using var client = new HttpClient(handler) { BaseAddress = new Uri($"https://localhost:{port}") };
             var health = await client.GetAsync("/health");
             TestCheck.That(health.IsSuccessStatusCode, "HTTPS health endpoint responds");
+            string digest = Convert.ToHexString(MD5.HashData(Encoding.UTF8.GetBytes("httpsPass1"))).ToLowerInvariant();
+            if (!autoRegister)
+                TestCheck.That(auth.VerifyOrCreateLogin("https_user", digest, IPAddress.Loopback, "matched-client", TimeSpan.FromMinutes(1)).Failure ==
+                    AuthenticationFailure.InvalidCredentials && repository.Find("https_user") is null, "Off refuses unknown login before explicit HTTPS registration");
             var created = await client.PostAsJsonAsync("/api/register", new { account = "https_user", password = "httpsPass1" });
             TestCheck.That(created.StatusCode == HttpStatusCode.Created, "HTTPS registration returns 201");
+            TestCheck.That(auth.VerifyOrCreateLogin("https_user", digest, IPAddress.Loopback, "matched-client", TimeSpan.FromMinutes(1)).Succeeded,
+                "explicit HTTPS registration authenticates with auto-registration On or Off");
             var duplicate = await client.PostAsJsonAsync("/api/register", new { account = "https_user", password = "httpsPass2" });
             TestCheck.That(duplicate.StatusCode == HttpStatusCode.Conflict, "duplicate returns 409");
             var normalized = await client.PostAsJsonAsync("/api/register", new { account = " Mixed_Https ", password = "httpsPass3" });

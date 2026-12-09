@@ -24,6 +24,10 @@ internal interface IGmWebData
     OnlineCharacterView[] Online();
     GmWebAccount[] Accounts();
     GmWebCharacter[]? Characters(string account);
+    object AdminMeta() => throw new InvalidOperationException("管理契约尚未装配");
+    object AdminDashboard() => throw new InvalidOperationException("管理概览尚未装配");
+    object AdminAccounts(string? query, bool? disabled, int page, int pageSize) => throw new InvalidOperationException("账号分页尚未装配");
+    object AdminCharacters(string? query, string? accountId, int page, int pageSize) => throw new InvalidOperationException("角色分页尚未装配");
     // 经服务进程内的开发 GM 执行器运行一行命令（与 --gm-port 同一入口，在线角色走原 owner 的在线提交路径）。
     string Command(string line);
     object ManageAccount(string operation, string account, string? password, long revision, bool? disabled) =>
@@ -155,6 +159,7 @@ internal static partial class GmWebServer
     {
         app.Use(CreateRequestBoundary(managementPort, clientPages, gmToken: gmToken));
         if (managementPort == 0) return;
+        MapAdmin(app, data);
         app.MapGet("/api/status", () => Results.Json(data.Status()));
         app.MapGet("/api/online", () => Results.Json(data.Online()));
         app.MapGet("/api/accounts", () => Results.Json(data.Accounts()));
