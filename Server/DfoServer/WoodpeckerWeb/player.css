@@ -1,0 +1,523 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-box-sizing: border-box;
+  }
+  html, body {
+    width: 1560px;
+    height: 1000px;
+    background: #0b0e14;
+    font-family: "Microsoft YaHei", "SimHei", Arial, sans-serif;
+    color: #f0f5ff;
+    overflow: hidden;
+  }
+  .stage {
+    position: relative;
+    width: 1560px;
+    height: 1000px;
+    background: -webkit-linear-gradient(top, #141b29 0%, #0b0e14 30%, #090c12 100%);
+    background: linear-gradient(to bottom, #141b29 0%, #0b0e14 30%, #090c12 100%);
+    padding: 18px 32px 16px 32px;
+    overflow: hidden;
+  }
+  .clearfix:after {
+    content: "";
+    display: table;
+    clear: both;
+  }
+
+  /* 顶栏 */
+  .topbar {
+    width: 1496px;
+    height: 78px;
+    border-bottom: 2px solid #2e3d56;
+    margin-bottom: 12px;
+  }
+  .topbar-left {
+    float: left;
+    width: 740px;
+  }
+  .title-badge {
+    display: inline-block;
+    vertical-align: middle;
+    padding: 2px 14px;
+    margin-right: 12px;
+    font-size: 22px;
+    font-weight: bold;
+    color: #ffe294;
+    background: #231d12;
+    border: 2px solid #c59842;
+    border-radius: 4px;
+    line-height: 30px;
+  }
+  .page-title {
+    display: inline-block;
+    vertical-align: middle;
+    font-size: 36px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    color: #ffffff;
+    text-shadow: 0 2px 0 #000000;
+  }
+  .page-meta {
+    margin-top: 4px;
+    font-size: 21px;
+    font-weight: bold;
+    color: #b7c8e2;
+  }
+  .page-meta strong {
+    color: #ffe07a;
+  }
+  .topbar-right {
+    float: right;
+    width: 740px;
+    text-align: right;
+    padding-top: 8px;
+  }
+  .stat-pill {
+    display: inline-block;
+    vertical-align: middle;
+    padding: 8px 16px;
+    margin-left: 10px;
+    font-size: 21px;
+    font-weight: bold;
+    background: #161e2e;
+    border: 2px solid #354764;
+    border-radius: 6px;
+    color: #d6e4fa;
+  }
+  .stat-pill .val-gold {
+    color: #ffd866;
+  }
+  .stat-pill .val-quota {
+    color: #7ee8a2;
+  }
+  .stat-pill .val-quota-zero {
+    color: #ff7a7a;
+  }
+
+  /* 规则与奖励公告栏 */
+  .notice-bar {
+    width: 1496px;
+    padding: 10px 18px;
+    margin-bottom: 12px;
+    background: #1b1710;
+    border: 2px solid #8a692b;
+    border-radius: 6px;
+    font-size: 21px;
+    font-weight: bold;
+    color: #f4d898;
+    line-height: 30px;
+  }
+  .notice-bar .hl {
+    color: #ffea9e;
+  }
+  .notice-bar .fee {
+    color: #ff9c78;
+  }
+
+  /* Tab + 工具栏 */
+  .toolbar {
+    width: 1496px;
+    margin-bottom: 12px;
+  }
+  .tab-bar {
+    float: left;
+  }
+  .tab-btn {
+    display: inline-block;
+    padding: 10px 22px;
+    margin-right: 10px;
+    font-size: 22px;
+    font-weight: bold;
+    color: #b5c6e0;
+    background: #151d2b;
+    border: 2px solid #31415c;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: "Microsoft YaHei", "SimHei", Arial, sans-serif;
+  }
+  .tab-btn.active {
+    color: #161108;
+    background: #e5b857;
+    border-color: #ffe399;
+  }
+  .toolbar-right {
+    float: right;
+  }
+
+  .filter-bar {
+    width: 1496px;
+    padding: 12px 16px;
+    margin-bottom: 12px;
+    background: #121825;
+    border: 2px solid #2b3a54;
+    border-radius: 6px;
+  }
+  .search-input {
+    display: inline-block;
+    vertical-align: middle;
+    width: 390px;
+    height: 46px;
+    padding: 0 14px;
+    font-size: 22px;
+    font-weight: bold;
+    color: #ffffff;
+    background: #0a0f18;
+    border: 2px solid #44597c;
+    border-radius: 6px;
+    outline: none;
+    font-family: "Microsoft YaHei", "SimHei", Arial, sans-serif;
+  }
+  .search-input:focus {
+    border-color: #e5b857;
+  }
+  .btn-group {
+    display: inline-block;
+    vertical-align: middle;
+    margin-left: 12px;
+  }
+  .opt-btn {
+    display: inline-block;
+    vertical-align: middle;
+    height: 46px;
+    padding: 0 16px;
+    margin-right: 6px;
+    font-size: 20px;
+    font-weight: bold;
+    color: #c7d6ee;
+    background: #192336;
+    border: 2px solid #3a4d6d;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: "Microsoft YaHei", "SimHei", Arial, sans-serif;
+  }
+  .opt-btn.active {
+    color: #ffe8a3;
+    background: #2b2314;
+    border-color: #d6a447;
+  }
+  .query-btn {
+    float: right;
+    height: 46px;
+    padding: 0 24px;
+    font-size: 22px;
+    font-weight: bold;
+    color: #161108;
+    background: #f0c259;
+    border: 2px solid #ffe7a6;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: "Microsoft YaHei", "SimHei", Arial, sans-serif;
+  }
+  .query-btn:disabled {
+    color: #8895aa;
+    background: #222b3b;
+    border-color: #3a465c;
+    cursor: default;
+  }
+
+  /* 表格 */
+  .table-wrap {
+    width: 1496px;
+    height: 610px;
+    background: #0f141f;
+    border: 2px solid #2b3a54;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  table.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+  table.data-table th {
+    height: 52px;
+    padding: 0 10px;
+    font-size: 21px;
+    font-weight: bold;
+    color: #ffd982;
+    background: #182133;
+    border-bottom: 2px solid #344766;
+    text-align: left;
+  }
+  table.data-table td {
+    height: 69px;
+    padding: 4px 10px;
+    font-size: 21px;
+    font-weight: bold;
+    color: #eef4ff;
+    border-bottom: 2px solid #1d2738;
+    vertical-align: middle;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  table.data-table tr:nth-child(even) td {
+    background: #121926;
+  }
+  .sub-line {
+    display: block;
+    font-size: 18px;
+    color: #93abc9;
+    margin-top: 2px;
+  }
+  .fame-val {
+    color: #ffd866;
+    font-size: 23px;
+  }
+  .speed-val {
+    color: #7ee8ff;
+    font-size: 23px;
+  }
+  .speed-fast {
+    color: #ff8c7a;
+    font-size: 23px;
+  }
+  .count-val {
+    color: #9df0a5;
+    font-size: 23px;
+  }
+  .diff-tag {
+    display: inline-block;
+    padding: 1px 8px;
+    margin-left: 6px;
+    font-size: 17px;
+    color: #ffe294;
+    background: #252b3b;
+    border: 2px solid #4c5d7a;
+    border-radius: 4px;
+  }
+  .report-btn {
+    padding: 8px 18px;
+    font-size: 20px;
+    font-weight: bold;
+    color: #fff3f0;
+    background: #a82c24;
+    border: 2px solid #ef6c60;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: "Microsoft YaHei", "SimHei", Arial, sans-serif;
+  }
+  .report-btn:disabled {
+    color: #8895aa;
+    background: #1e2636;
+    border-color: #364359;
+    cursor: default;
+  }
+
+  .status-pill {
+    display: inline-block;
+    padding: 4px 12px;
+    font-size: 19px;
+    font-weight: bold;
+    border-radius: 4px;
+    border: 2px solid #445675;
+  }
+  .st-pending { color: #ffe184; background: #2e2512; border-color: #b58833; }
+  .st-confirmed { color: #ff9f87; background: #331917; border-color: #c95244; }
+  .st-rewarded { color: #84f2a8; background: #142e20; border-color: #3ca364; }
+  .st-dismissed { color: #a7b8d4; background: #1d2433; border-color: #4b5b78; }
+
+  .empty-box {
+    padding: 150px 40px 0 40px;
+    text-align: center;
+    font-size: 25px;
+    font-weight: bold;
+    color: #9cb2d0;
+    line-height: 44px;
+  }
+  .empty-box strong {
+    color: #ffe184;
+  }
+
+  /* 底部分页条 */
+  .footer-bar {
+    width: 1496px;
+    margin-top: 12px;
+    height: 46px;
+    line-height: 46px;
+  }
+  .footer-left {
+    float: left;
+    font-size: 20px;
+    font-weight: bold;
+    color: #a9bdd9;
+  }
+  .footer-right {
+    float: right;
+  }
+  .page-btn {
+    display: inline-block;
+    padding: 6px 18px;
+    margin-left: 8px;
+    font-size: 20px;
+    font-weight: bold;
+    color: #e4eeff;
+    background: #182234;
+    border: 2px solid #3c4f70;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: "Microsoft YaHei", "SimHei", Arial, sans-serif;
+  }
+  .page-btn:disabled {
+    color: #66758f;
+    background: #111724;
+    border-color: #263247;
+    cursor: default;
+  }
+
+  /* 弹窗 */
+  .modal-mask {
+    display: none;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1560px;
+    height: 1000px;
+    background: rgba(5, 8, 14, 0.84);
+    z-index: 50;
+  }
+  .modal-mask.open {
+    display: block;
+  }
+  .modal-box {
+    width: 960px;
+    margin: 95px auto 0 auto;
+    padding: 28px 34px;
+    background: #131a28;
+    border: 2px solid #d4a246;
+    border-radius: 8px;
+  }
+  .modal-title {
+    font-size: 32px;
+    font-weight: bold;
+    color: #ffe082;
+    padding-bottom: 14px;
+    border-bottom: 2px solid #31415e;
+    margin-bottom: 18px;
+  }
+  .detail-grid {
+    width: 100%;
+    padding: 14px 18px;
+    background: #0c111b;
+    border: 2px solid #2c3b55;
+    border-radius: 6px;
+    margin-bottom: 16px;
+    font-size: 22px;
+    font-weight: bold;
+    line-height: 36px;
+    color: #e5effd;
+  }
+  .detail-grid span.lbl {
+    color: #9ab0ce;
+  }
+  .detail-grid span.gold {
+    color: #ffd866;
+  }
+  .reward-box {
+    padding: 14px 18px;
+    background: #211a0e;
+    border: 2px solid #b58732;
+    border-radius: 6px;
+    margin-bottom: 16px;
+    font-size: 22px;
+    font-weight: bold;
+    line-height: 34px;
+    color: #ffe49c;
+  }
+  .reward-box .cost-warn {
+    color: #ff8e7a;
+  }
+  .reason-label {
+    display: block;
+    font-size: 21px;
+    font-weight: bold;
+    color: #c5d6f0;
+    margin-bottom: 8px;
+  }
+  .reason-input {
+    width: 100%;
+    height: 52px;
+    padding: 0 14px;
+    font-size: 22px;
+    font-weight: bold;
+    color: #ffffff;
+    background: #0a0f18;
+    border: 2px solid #44597c;
+    border-radius: 6px;
+    outline: none;
+    margin-bottom: 18px;
+    font-family: "Microsoft YaHei", "SimHei", Arial, sans-serif;
+  }
+  .reason-input:focus {
+    border-color: #e5b857;
+  }
+  .modal-error {
+    min-height: 32px;
+    font-size: 21px;
+    font-weight: bold;
+    color: #ff7f73;
+    margin-bottom: 10px;
+  }
+  .modal-actions {
+    text-align: right;
+  }
+  .btn-cancel {
+    padding: 10px 26px;
+    margin-right: 14px;
+    font-size: 22px;
+    font-weight: bold;
+    color: #d6e4fa;
+    background: #1d273b;
+    border: 2px solid #45597a;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: "Microsoft YaHei", "SimHei", Arial, sans-serif;
+  }
+  .btn-confirm {
+    padding: 10px 28px;
+    font-size: 22px;
+    font-weight: bold;
+    color: #ffffff;
+    background: #b52f26;
+    border: 2px solid #ff7c70;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: "Microsoft YaHei", "SimHei", Arial, sans-serif;
+  }
+  .btn-confirm:disabled {
+    color: #8895aa;
+    background: #232d3f;
+    border-color: #3a465c;
+    cursor: default;
+  }
+
+  /* 顶部 Toast */
+  .toast {
+    display: none;
+    position: absolute;
+    left: 380px;
+    top: 22px;
+    width: 800px;
+    padding: 14px 24px;
+    text-align: center;
+    font-size: 23px;
+    font-weight: bold;
+    color: #ffffff;
+    background: #1f4d32;
+    border: 2px solid #6de39b;
+    border-radius: 6px;
+    z-index: 90;
+  }
+  .toast.err {
+    background: #591f1d;
+    border-color: #ff7e73;
+  }
+  .toast.show {
+    display: block;
+  }
+  .hidden {
+    display: none;
+  }

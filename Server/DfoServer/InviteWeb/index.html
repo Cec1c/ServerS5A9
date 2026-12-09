@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>赛丽亚 · 拉新邀请</title>
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-box-sizing: border-box;
+  }
+  html, body {
+    width: 1560px;
+    height: 1000px;
+    background: #090711;
+    font-family: "Microsoft YaHei", "PingFang SC", "SimHei", Arial, sans-serif;
+    color: #efe6d5;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+
+  /* 游戏内置弹窗主画布：1560 x 1000 (2x HiDPI -> 780 x 500 逻辑窗口)（Awesomium 1.7.5 / Chromium 18 兼容） */
+  .stage {
+    position: relative;
+    width: 1560px;
+    height: 1000px;
+    text-align: left;
+    background: #120d21 url("/invite/bg.jpg") center center no-repeat;
+    background-size: 100% 100%;
+    overflow: hidden;
+  }
+  .stage-vignette {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1560px;
+    height: 1000px;
+    background: -webkit-radial-gradient(center 42%, ellipse cover, rgba(16, 12, 28, 0.34) 0%, rgba(10, 8, 20, 0.76) 72%, rgba(7, 5, 14, 0.88) 100%);
+    background: radial-gradient(ellipse at center 42%, rgba(16, 12, 28, 0.34) 0%, rgba(10, 8, 20, 0.76) 72%, rgba(7, 5, 14, 0.88) 100%);
+    pointer-events: none;
+  }
+  .stage-inner {
+    position: relative;
+    z-index: 2;
+    width: 1560px;
+    height: 1000px;
+    padding: 30px 48px 26px 48px;
+  }
+
+  /* 顶部栏 */
+  .header {
+    width: 1464px;
+    height: 136px;
+    border-bottom: 2px solid rgba(232, 189, 108, 0.32);
+    margin-bottom: 22px;
+    position: relative;
+  }
+  .header-left {
+    float: left;
+    width: 904px;
+  }
+  .kicker {
+    display: inline-block;
+    padding: 2px 16px;
+    font-size: 22px;
+    letter-spacing: 1.6px;
+    color: #f6d88b;
+    background: rgba(114, 72, 24, 0.6);
+    border: 2px solid rgba(242, 201, 114, 0.55);
+    border-radius: 4px;
+    margin-bottom: 8px;
+  }
+  .title {
+    font-size: 42px;
+    font-weight: bold;
+    letter-spacing: 2.8px;
+    color: #fff3d1;
+    text-shadow: 0 4px 16px rgba(0, 0, 0, 0.9), 0 0 28px rgba(240, 186, 78, 0.35);
+    line-height: 1.18;
+  }
+  .subtitle {
+    font-size: 23px;
+    color: #d6cbe9;
+    margin-top: 6px;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
+  }
+  .header-right {
+    float: right;
+    width: 548px;
+    text-align: right;
+    padding-top: 8px;
+  }
+  .account-pill {
+    display: inline-block;
+    padding: 10px 22px;
+    background: rgba(16, 13, 29, 0.86);
+    border: 2px solid rgba(181, 148, 224, 0.45);
+    border-radius: 6px;
+    font-size: 24px;
+    color: #e4ddf5;
+    margin-bottom: 12px;
+    max-width: 540px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .account-pill strong {
+    color: #ffd980;
+    font-weight: bold;
+  }
+  .role-badge {
+    display: inline-block;
+    margin-left: 12px;
+    padding: 2px 12px;
+    font-size: 22px;
+    border-radius: 4px;
+    font-weight: bold;
+  }
+  .role-badge.newbie {
+    background: rgba(54, 138, 108, 0.35);
+    border: 2px solid #56d3a0;
+    color: #8cf2c8;
+  }
+  .role-badge.veteran {
+    background: rgba(143, 86, 212, 0.35);
+    border: 2px solid #b585ff;
+    color: #dec7ff;
+  }
+  .header-links {
+    font-size: 22px;
+  }
+  .rules-link {
+    display: inline-block;
+    font-size: 22px;
+    color: #e8c77b;
+    text-decoration: none;
+    border-bottom: 2px dashed rgba(232, 199, 123, 0.55);
+    cursor: pointer;
+    margin-left: 24px;
+  }
+  .rules-link:hover {
+    color: #fff2c4;
+  }
+  .clearfix:after {
+    content: "";
+    display: table;
+    clear: both;
+  }
+
+  /* 主内容双栏：总高度 718px */
+  .main-grid {
+    width: 1464px;
+    height: 718px;
+  }
+  .col-left {
+    float: left;
+    width: 624px;
+    height: 718px;
+    margin-right: 28px;
+  }
+  .col-right {
+    float: left;
+    width: 812px;
+    height: 718px;
+  }
+
+  /* DNF 暗金镶边面板 */
+  .panel {
+    background: rgba(13, 10, 24, 0.85);
+    border: 2px solid rgba(214, 173, 94, 0.44);
+    border-radius: 8px;
+    box-shadow: inset 0 2px 0 rgba(255, 232, 178, 0.14), 0 12px 36px rgba(0, 0, 0, 0.55);
+    padding: 24px 30px;
+    position: relative;
+    overflow: hidden;
+  }
+  .panel-title {
+    font-size: 26px;
+    font-weight: bold;
+    color: #f3d286;
+    letter-spacing: 1.2px;
+    margin-bottom: 18px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid rgba(214, 173, 94, 0.22);
+  }
+  .panel-title .dot {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    background: #f0be59;
+    margin-right: 14px;
+    vertical-align: middle;
+    -webkit-transform: rotate(45deg);
+    transform: rotate(45deg);
+  }
+
+  /* 左上：我的邀请码 (292px) */
+  .panel-mycode {
+    height: 292px;
+    margin-bottom: 22px;
+  }
+  .code-box {
+    background: rgba(6, 5, 13, 0.88);
+    border: 2px solid rgba(240, 198, 107, 0.55);
+    border-radius: 6px;
+    padding: 14px 20px;
+    margin-bottom: 16px;
+    position: relative;
+  }
+  .code-value {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 40px;
+    font-weight: bold;
+    letter-spacing: 4px;
+    color: #ffe294;
+    text-shadow: 0 0 20px rgba(255, 206, 97, 0.4);
+    line-height: 52px;
+  }
+  .btn-copy {
+    position: absolute;
+    right: 14px;
+    top: 14px;
+    height: 52px;
+    line-height: 48px;
+    padding: 0 24px;
+    font-size: 24px;
+    font-weight: bold;
+    color: #261706;
+    background: -webkit-linear-gradient(top, #f7d989 0%, #cf9839 100%);
+    background: linear-gradient(to bottom, #f7d989 0%, #cf9839 100%);
+    border: 2px solid #ffeab0;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .btn-copy:hover {
+    background: -webkit-linear-gradient(top, #ffe5a3 0%, #dfa643 100%);
+    background: linear-gradient(to bottom, #ffe5a3 0%, #dfa643 100%);
+  }
+  .panel-desc {
+    font-size: 23px;
+    line-height: 1.5;
+    color: #c5bcd9;
+  }
+  .panel-desc strong {
+    color: #f4d68c;
+    font-weight: normal;
+  }
+
+  /* 左下：填写邀请码 / 邀请动态 (404px) */
+  .panel-bind {
+    height: 404px;
+  }
+  .bind-input-row {
+    margin-top: 4px;
+    margin-bottom: 18px;
+  }
+  .bind-input {
+    width: 372px;
+    height: 62px;
+    padding: 0 20px;
+    font-family: Consolas, "Microsoft YaHei", monospace;
+    font-size: 25px;
+    color: #fff4d4;
+    background: rgba(7, 6, 15, 0.92);
+    border: 2px solid rgba(169, 138, 224, 0.55);
+    border-radius: 6px;
+    outline: none;
+    vertical-align: middle;
+    text-transform: uppercase;
+  }
+  .bind-input:focus {
+    border-color: #f1c76b;
+    box-shadow: 0 0 16px rgba(241, 199, 107, 0.35);
+  }
+  .btn-bind {
+    width: 172px;
+    height: 62px;
+    margin-left: 12px;
+    font-size: 25px;
+    font-weight: bold;
+    color: #fff6df;
+    background: -webkit-linear-gradient(top, #7d4cd1 0%, #4e2b91 100%);
+    background: linear-gradient(to bottom, #7d4cd1 0%, #4e2b91 100%);
+    border: 2px solid #b48aff;
+    border-radius: 6px;
+    cursor: pointer;
+    vertical-align: middle;
+  }
+  .btn-bind:hover {
+    background: -webkit-linear-gradient(top, #9161e5 0%, #5f36ad 100%);
+    background: linear-gradient(to bottom, #9161e5 0%, #5f36ad 100%);
+  }
+  .btn-bind[disabled] {
+    opacity: 0.55;
+    cursor: default;
+  }
+  .status-box {
+    background: rgba(24, 19, 44, 0.8);
+    border: 2px solid rgba(154, 126, 209, 0.36);
+    border-radius: 6px;
+    padding: 18px 22px;
+    margin-bottom: 16px;
+    font-size: 24px;
+    line-height: 1.55;
+    color: #dcd3f0;
+  }
+  .status-box.ok {
+    background: rgba(18, 44, 38, 0.74);
+    border-color: rgba(86, 211, 160, 0.52);
+    color: #c5f7e2;
+  }
+  .status-box .hl {
+    color: #ffd87a;
+    font-weight: bold;
+  }
+  .status-box .sub {
+    display: block;
+    font-size: 22px;
+    color: #aca1c9;
+    margin-top: 6px;
+    line-height: 1.45;
+  }
+  .mini-note {
+    font-size: 22px;
+    color: #a196be;
+    line-height: 1.45;
+  }
+  .mini-note b {
+    color: #e6c67c;
+    font-weight: normal;
+  }
+
+  /* 右栏：进度条 0/1 + 三件奖励 + 领取按钮 (718px) */
+  .panel-reward {
+    height: 718px;
+  }
+  .progress-card {
+    background: rgba(8, 6, 18, 0.8);
+    border: 2px solid rgba(226, 183, 98, 0.36);
+    border-radius: 6px;
+    padding: 18px 24px;
+    height: 180px;
+    margin-bottom: 22px;
+  }
+  .progress-head {
+    margin-bottom: 12px;
+  }
+  .progress-label {
+    float: left;
+    font-size: 25px;
+    font-weight: bold;
+    color: #f4ead3;
+  }
+  .progress-count {
+    float: right;
+    font-family: Consolas, "Microsoft YaHei", monospace;
+    font-size: 30px;
+    font-weight: bold;
+    color: #ffcf66;
+    line-height: 1.1;
+  }
+  .progress-count.done {
+    color: #6df0b5;
+  }
+  .progress-track {
+    position: relative;
+    width: 100%;
+    height: 32px;
+    background: #171226;
+    border: 2px solid #59477c;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.85);
+  }
+  .progress-fill {
+    height: 28px;
+    width: 0%;
+    border-radius: 14px;
+    background: -webkit-linear-gradient(left, #b8741e 0%, #f5c352 55%, #fff0a8 100%);
+    background: linear-gradient(to right, #b8741e 0%, #f5c352 55%, #fff0a8 100%);
+    box-shadow: 0 0 20px rgba(245, 195, 82, 0.75);
+    -webkit-transition: width 0.35s ease;
+    transition: width 0.35s ease;
+  }
+  .progress-track-text {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 28px;
+    line-height: 28px;
+    text-align: center;
+    font-size: 21px;
+    font-weight: bold;
+    color: #ffffff;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.95);
+    letter-spacing: 1px;
+  }
+  .progress-hint {
+    margin-top: 12px;
+    font-size: 22px;
+    color: #bdb3d4;
+    line-height: 1.38;
+  }
+
+  /* 三件套奖励卡片 (276px) */
+  .rewards-row {
+    width: 748px;
+    height: 276px;
+    margin-bottom: 22px;
+  }
+  .reward-item {
+    float: left;
+    width: 236px;
+    height: 276px;
+    margin-right: 20px;
+    background: rgba(18, 14, 33, 0.88);
+    border: 2px solid rgba(186, 152, 92, 0.42);
+    border-radius: 8px;
+    padding: 18px 12px 16px 12px;
+    text-align: center;
+    position: relative;
+  }
+  .reward-item.last {
+    margin-right: 0;
+  }
+  .reward-item.epic {
+    border-color: rgba(245, 181, 61, 0.72);
+    background: -webkit-linear-gradient(top, rgba(56, 36, 14, 0.72) 0%, rgba(18, 14, 32, 0.92) 55%);
+    background: linear-gradient(to bottom, rgba(56, 36, 14, 0.72) 0%, rgba(18, 14, 32, 0.92) 55%);
+  }
+  .reward-item.pink {
+    border-color: rgba(235, 108, 178, 0.65);
+    background: -webkit-linear-gradient(top, rgba(58, 18, 46, 0.66) 0%, rgba(18, 14, 32, 0.92) 55%);
+    background: linear-gradient(to bottom, rgba(58, 18, 46, 0.66) 0%, rgba(18, 14, 32, 0.92) 55%);
+  }
+  .reward-item.token {
+    border-color: rgba(114, 186, 255, 0.6);
+    background: -webkit-linear-gradient(top, rgba(20, 42, 68, 0.68) 0%, rgba(18, 14, 32, 0.92) 55%);
+    background: linear-gradient(to bottom, rgba(20, 42, 68, 0.68) 0%, rgba(18, 14, 32, 0.92) 55%);
+  }
+  .icon-frame {
+    width: 92px;
+    height: 92px;
+    margin: 2px auto 14px auto;
+    border-radius: 8px;
+    background: #0b0914;
+    border: 4px solid #d9a74c;
+    position: relative;
+    box-shadow: 0 0 20px rgba(0, 0, 0, 0.75);
+  }
+  .reward-item.epic .icon-frame {
+    border-color: #ffb42c;
+    box-shadow: 0 0 24px rgba(255, 180, 44, 0.45);
+  }
+  .reward-item.pink .icon-frame {
+    border-color: #f067b4;
+    box-shadow: 0 0 24px rgba(240, 103, 180, 0.4);
+  }
+  .reward-item.token .icon-frame {
+    border-color: #67bdff;
+    box-shadow: 0 0 24px rgba(103, 189, 255, 0.4);
+  }
+  .icon-qty {
+    position: absolute;
+    right: 4px;
+    bottom: 2px;
+    font-size: 20px;
+    font-weight: bold;
+    color: #fff;
+    background: rgba(0, 0, 0, 0.78);
+    padding: 0 6px;
+    border-radius: 4px;
+    line-height: 26px;
+  }
+  .item-name {
+    font-size: 24px;
+    font-weight: bold;
+    line-height: 1.32;
+    height: 64px;
+    margin-bottom: 10px;
+  }
+  .reward-item.token .item-name { color: #9ad7ff; }
+  .reward-item.epic .item-name { color: #ffca52; }
+  .reward-item.pink .item-name { color: #ff94d0; }
+  .item-tag {
+    display: inline-block;
+    font-size: 20px;
+    color: #c2b8d8;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 4px;
+    padding: 2px 12px;
+  }
+
+  /* 底部领取大按钮 */
+  .claim-wrap {
+    text-align: center;
+  }
+  .btn-claim {
+    width: 100%;
+    height: 76px;
+    line-height: 72px;
+    font-size: 28px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    border-radius: 8px;
+    cursor: pointer;
+    outline: none;
+  }
+  .btn-claim.ready {
+    color: #291603;
+    background: -webkit-linear-gradient(top, #ffe38f 0%, #e5a32b 55%, #c57e16 100%);
+    background: linear-gradient(to bottom, #ffe38f 0%, #e5a32b 55%, #c57e16 100%);
+    border: 2px solid #fff0b8;
+    box-shadow: 0 0 32px rgba(247, 190, 74, 0.55), inset 0 2px 0 rgba(255, 255, 255, 0.65);
+  }
+  .btn-claim.ready:hover {
+    background: -webkit-linear-gradient(top, #ffecad 0%, #f0b038 55%, #d18a1e 100%);
+    background: linear-gradient(to bottom, #ffecad 0%, #f0b038 55%, #d18a1e 100%);
+  }
+  .btn-claim.disabled {
+    color: #9289ab;
+    background: rgba(34, 28, 54, 0.88);
+    border: 2px solid rgba(114, 100, 148, 0.48);
+    cursor: default;
+  }
+  .btn-claim.claimed {
+    color: #8cf2c8;
+    background: rgba(20, 56, 46, 0.88);
+    border: 2px solid rgba(86, 211, 160, 0.55);
+    cursor: default;
+  }
+  .claim-sub {
+    margin-top: 12px;
+    font-size: 22px;
+    color: #aea3c7;
+    line-height: 1.3;
+  }
+
+  /* 底部规则条 */
+  .footer {
+    margin-top: 18px;
+    height: 48px;
+    line-height: 44px;
+    padding: 0 20px;
+    background: rgba(10, 8, 20, 0.82);
+    border: 2px solid rgba(214, 173, 94, 0.28);
+    border-radius: 6px;
+    font-size: 22px;
+    color: #c4bad9;
+    text-align: center;
+  }
+  .footer span.sep {
+    margin: 0 16px;
+    color: #6d5b8c;
+  }
+  .footer strong {
+    color: #f0cf82;
+    font-weight: normal;
+  }
+
+  /* 轻提示 Toast */
+  .toast {
+    display: none;
+    position: absolute;
+    left: 50%;
+    top: 172px;
+    width: 680px;
+    margin-left: -340px;
+    padding: 16px 28px;
+    text-align: center;
+    font-size: 25px;
+    color: #fff6db;
+    background: rgba(24, 18, 42, 0.96);
+    border: 2px solid #f0c66c;
+    border-radius: 8px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.75);
+    z-index: 30;
+  }
+
+  /* 活动规则弹层 */
+  .modal-mask {
+    display: none;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1560px;
+    height: 1000px;
+    background: rgba(6, 4, 12, 0.78);
+    z-index: 40;
+  }
+  .modal-card {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 1000px;
+    margin-left: -500px;
+    margin-top: -324px;
+    background: #141026;
+    border: 2px solid #e6ba65;
+    border-radius: 10px;
+    padding: 36px 40px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85);
+  }
+  .modal-card h3 {
+    font-size: 30px;
+    color: #ffde8f;
+    margin-bottom: 20px;
+    padding-bottom: 14px;
+    border-bottom: 2px solid rgba(230, 186, 101, 0.28);
+  }
+  .modal-card ol {
+    padding-left: 36px;
+    font-size: 24px;
+    line-height: 1.72;
+    color: #dad1ee;
+  }
+  .modal-card li {
+    margin-bottom: 8px;
+  }
+  .modal-close {
+    display: block;
+    width: 220px;
+    height: 60px;
+    line-height: 56px;
+    margin: 28px auto 0 auto;
+    font-size: 25px;
+    font-weight: bold;
+    color: #291603;
+    background: -webkit-linear-gradient(top, #f7d989 0%, #cf9839 100%);
+    background: linear-gradient(to bottom, #f7d989 0%, #cf9839 100%);
+    border: 2px solid #ffeab0;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+
+  /* 错误遮罩 */
+  .error-overlay {
+    display: none;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1560px;
+    height: 1000px;
+    background: rgba(10, 7, 18, 0.88);
+    z-index: 35;
+  }
+  .error-box {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 840px;
+    margin-left: -420px;
+    margin-top: -140px;
+    padding: 40px 44px;
+    text-align: center;
+    background: #17122b;
+    border: 2px solid #d9a74c;
+    border-radius: 10px;
+  }
+  .error-box h4 {
+    font-size: 30px;
+    color: #ffdd89;
+    margin-bottom: 16px;
+  }
+  .error-box p {
+    font-size: 25px;
+    line-height: 1.6;
+    color: #d6ceea;
+  }
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <div class="stage-vignette"></div>
+  <div class="stage-inner">
+    <!-- 顶部标题栏 -->
+    <div class="header clearfix">
+      <div class="header-left">
+        <div class="kicker">赛丽亚特别活动 · 邀请勇士同行</div>
+        <div class="title">冒险家集结 · 拉新邀请礼</div>
+        <div class="subtitle">新玩家绑定其他玩家邀请码并通关指定地下城，双方共领大礼</div>
+      </div>
+      <div class="header-right">
+        <div class="account-pill">
+          当前账号：<strong id="accountName">加载中...</strong>
+          <span class="role-badge veteran" id="roleBadge">--</span>
+        </div>
+        <div class="header-links">
+          <a class="rules-link" href="javascript:void(0)" onclick="refreshStatus()">刷新状态</a>
+          <a class="rules-link" href="javascript:void(0)" onclick="openRules()">查看完整活动规则 &gt;</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- 中部双栏 -->
+    <div class="main-grid clearfix">
+      <!-- 左栏：我的邀请码 + 填写/状态 -->
+      <div class="col-left">
+        <div class="panel panel-mycode">
+          <div class="panel-title"><span class="dot"></span>我的专属邀请码</div>
+          <div class="code-box">
+            <div class="code-value" id="myInviteCode">----</div>
+            <button class="btn-copy" type="button" onclick="copyCode()">复制</button>
+          </div>
+          <div class="panel-desc">
+            分享给 <strong>2026.11.26 及后注册的新玩家</strong>，对方绑定并通关 1 次指定地下城，双方共领大礼。
+          </div>
+        </div>
+
+        <div class="panel panel-bind">
+          <div class="panel-title" id="bindPanelTitle"><span class="dot"></span>填写邀请码</div>
+          <div id="bindContent">
+            <div class="status-box">正在同步账号活动状态...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右栏：进度条 0/1 + 奖励预览 + 领取 -->
+      <div class="col-right">
+        <div class="panel panel-reward">
+          <div class="panel-title"><span class="dot"></span>活动进度与专属奖励</div>
+
+          <div class="progress-card">
+            <div class="progress-head clearfix">
+              <div class="progress-label" id="progressLabel">任务进度：指定地下城通关</div>
+              <div class="progress-count" id="progressCount">0 / 1</div>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="progressFill" style="width: 0%;"></div>
+              <div class="progress-track-text" id="progressTrackText">当前进度 0 / 1</div>
+            </div>
+            <div class="progress-hint" id="progressHint">正在查询进度...</div>
+          </div>
+
+          <div class="rewards-row clearfix">
+            <!-- 两种身份共用的代币奖励 -->
+            <div class="reward-item token">
+              <div class="icon-frame">
+                <img width="84" height="84" alt="欢乐代币券礼盒" src="data:image/png;base64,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">
+                <span class="icon-qty">×4</span>
+              </div>
+              <div class="item-name">10000欢乐代币券<br>礼盒</div>
+              <span class="item-tag">Lv70 开启 · 共4万</span>
+            </div>
+
+            <div class="reward-item epic">
+              <span class="item-tag">新人奖励</span>
+              <div class="item-name">Lv90史诗武器<br>袖珍罐 ×1</div>
+              <span class="item-tag">邀请人奖励</span>
+              <div class="item-name">稀有装扮<br>兑换券 ×2</div>
+            </div>
+
+            <!-- 奖励 3：+11 装备增幅券 -->
+            <div class="reward-item pink last">
+              <div class="icon-frame">
+                <img width="84" height="84" alt="装备增幅券" src="data:image/png;base64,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">
+                <span class="icon-qty">×1</span>
+              </div>
+              <div class="item-name">+11 装备增幅券</div>
+              <span class="item-tag">100% 增幅必成</span>
+            </div>
+          </div>
+
+          <div class="claim-wrap">
+            <button class="btn-claim disabled" id="claimBtn" type="button" disabled onclick="claimReward()">加载中...</button>
+            <div class="claim-sub" id="claimSub">奖励通过游戏内邮件发放至当前登录角色 · 每账号终身限领 1 次</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 底部规则摘要条 -->
+    <div class="footer">
+      <strong>①</strong> 2026.11.26 及后注册新玩家可填任意他人邀请码
+      <span class="sep">|</span>
+      <strong>②</strong> 通关指定95地下城或团队卢克二阶段
+      <span class="sep">|</span>
+      <strong>③</strong> 每账号终身限领 1 次
+    </div>
+  </div>
+
+  <!-- Toast 轻提示 -->
+  <div class="toast" id="toast"></div>
+
+  <!-- 凭证失效提示遮罩 -->
+  <div class="error-overlay" id="errorOverlay">
+    <div class="error-box">
+      <h4>无法获取活动状态</h4>
+      <p id="errorOverlayMsg">请关闭窗口后，重新点击赛丽亚菜单中的「拉新邀请」打开页面。</p>
+    </div>
+  </div>
+
+  <!-- 规则说明弹层 -->
+  <div class="modal-mask" id="rulesModal">
+    <div class="modal-card">
+      <h3>拉新邀请活动规则说明</h3>
+      <ol>
+        <li>每个游戏账号均自动生成唯一专属邀请码，可在赛丽亚「拉新邀请」窗口查看并复制。</li>
+        <li><strong>2026 年 11 月 26 日 00:00:00（含）之后注册</strong>的新玩家账号，可填写除本人外任意其他玩家的邀请码完成绑定（每账号仅可绑定 1 次，绑定后不可更改）。</li>
+        <li>已绑定的新玩家完成 <strong>1 次指定地下城通关</strong>（黎明裂缝 530、超星空裂缝 7191、代号：希望 8523、泰波尔斯 291100320 / 291100322，或团队模式卢克攻坚二阶段）后，新玩家与对应邀请方的进度均变为 <strong>1 / 1</strong>，双方均可领奖。</li>
+        <li>活动奖励包含：<strong>10000欢乐代币券礼盒 ×4（490006075，共4万，Lv70 开启）</strong>、<strong>新人得 Lv90史诗武器袖珍罐 ×1（490008570），邀请人得稀有装扮兑换券 ×2（2681594）；同时达标优先发新人奖</strong>、<strong>+11 装备增幅券 ×1（490702979）</strong>，点击领取后实时发至当前角色邮箱。</li>
+        <li><strong>每个账号终身仅可领取 1 次</strong>（无论作为邀请方还是被邀请方，均不可重复领取）。</li>
+      </ol>
+      <button class="modal-close" type="button" onclick="closeRules()">我知道了</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var currentState = null;
+  var toastTimer = null;
+  var busy = false;
+
+  function getQueryParam(name) {
+    var q = window.location.search || "";
+    if (q.charAt(0) === "?") q = q.substring(1);
+    var parts = q.split("&");
+    for (var i = 0; i < parts.length; i++) {
+      var kv = parts[i].split("=");
+      if (kv[0] === name) {
+        try { return decodeURIComponent(kv[1] || ""); } catch (e) { return kv[1] || ""; }
+      }
+    }
+    return "";
+  }
+
+  var authToken = getQueryParam("t");
+
+  function escHtml(str) {
+    if (str === null || str === undefined) return "";
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function showToast(msg) {
+    var el = document.getElementById("toast");
+    el.innerHTML = escHtml(msg);
+    el.style.display = "block";
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      el.style.display = "none";
+    }, 2600);
+  }
+
+  function showOverlay(msg) {
+    document.getElementById("errorOverlayMsg").innerHTML = escHtml(msg);
+    document.getElementById("errorOverlay").style.display = "block";
+  }
+
+  function hideOverlay() {
+    document.getElementById("errorOverlay").style.display = "none";
+  }
+
+  function apiRequest(method, url, payload, cb) {
+    var xhr = new XMLHttpRequest();
+    xhr.open(method, url, true);
+    if (method === "POST") {
+      xhr.setRequestHeader("Content-Type", "application/json; charset=UTF-8");
+    }
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4) return;
+      var data = null;
+      try {
+        data = JSON.parse(xhr.responseText || "{}");
+      } catch (e) {
+        data = { ok: false, message: "服务器返回格式异常，请稍后重试" };
+      }
+      cb(xhr.status, data);
+    };
+    xhr.onerror = function () {
+      cb(0, { ok: false, message: "网络连接失败，请稍后重试" });
+    };
+    try {
+      xhr.send(payload ? JSON.stringify(payload) : null);
+    } catch (e) {
+      cb(0, { ok: false, message: "请求发送失败，请稍后重试" });
+    }
+  }
+
+  function render() {
+    var s = currentState;
+    if (!s) return;
+
+    document.getElementById("accountName").innerHTML = escHtml(s.account || s.accountId);
+    var badge = document.getElementById("roleBadge");
+    if (s.isNewPlayer) {
+      badge.className = "role-badge newbie";
+      badge.innerHTML = "新玩家";
+    } else {
+      badge.className = "role-badge veteran";
+      badge.innerHTML = "老玩家";
+    }
+
+    document.getElementById("myInviteCode").innerHTML = escHtml(s.myCode || "----");
+
+    var bindTitle = document.getElementById("bindPanelTitle");
+    var bindContent = document.getElementById("bindContent");
+
+    if (s.isNewPlayer) {
+      bindTitle.innerHTML = '<span class="dot"></span>填写其他玩家邀请码';
+      if (!s.boundInviterCode) {
+        var extraInvited = s.invitedCount > 0
+          ? '（您也已邀请 ' + s.invitedCount + ' 名新玩家，其中 ' + s.invitedClearedCount + ' 人已通关）'
+          : '';
+        bindContent.innerHTML =
+          '<div class="bind-input-row">' +
+            '<input id="inviterInput" class="bind-input" type="text" maxlength="16" placeholder="输入 ARAD-XXXXXX">' +
+            '<button id="bindBtn" class="btn-bind" type="button" onclick="bindInviter()">确认绑定</button>' +
+          '</div>' +
+          '<div class="status-box">' +
+            '状态：<span class="hl">尚未绑定邀请人</span>' +
+            '<span class="sub">您属于 2026.11.26 及之后注册的新玩家，填写他人邀请码即可开启任务。' + escHtml(extraInvited) + '</span>' +
+          '</div>' +
+          '<div class="mini-note">提示：<b>每账号仅可绑定 1 次且不可更改</b>，不可填写本人邀请码。</div>';
+        var inp = document.getElementById("inviterInput");
+        if (inp) {
+          inp.onkeydown = function (ev) {
+            ev = ev || window.event;
+            if ((ev.keyCode || ev.which) === 13) {
+              window.bindInviter();
+            }
+          };
+        }
+      } else {
+        var doneText = s.selfQualified
+          ? "您已完成指定地下城通关，双方均已满足领奖条件！"
+          : "接下来请完成 1 次指定地下城，完成后双方均可领奖。";
+        bindContent.innerHTML =
+          '<div class="status-box ok">' +
+            '已绑定邀请人：<span class="hl">' + escHtml(s.boundInviterName || "冒险家") + '</span><br>' +
+            '对方邀请码：<span class="hl">' + escHtml(s.boundInviterCode) + '</span>' +
+            '<span class="sub">' + escHtml(doneText) + '</span>' +
+          '</div>' +
+          '<div class="mini-note">绑定关系已锁定 · 邀请方与被邀请方<b>每账号终身限领 1 次</b>。</div>';
+      }
+    } else {
+      bindTitle.innerHTML = '<span class="dot"></span>我的邀请记录';
+      bindContent.innerHTML =
+        '<div class="status-box ' + (s.invitedClearedCount > 0 ? 'ok' : '') + '">' +
+          '已绑定您邀请码的新玩家：<span class="hl">' + escHtml(s.invitedCount) + ' 人</span><br>' +
+          '其中已通关指定地下城：<span class="hl">' + escHtml(s.invitedClearedCount) + ' 人</span>' +
+          '<span class="sub">' + (s.invitedClearedCount > 0
+            ? '已有受邀新玩家完成指定地下城通关，您的奖励已解锁！'
+            : '将上方邀请码分享给 2026.11.26 及之后注册的新伙伴，通关指定地下城即可解锁。') + '</span>' +
+        '</div>' +
+        '<div class="mini-note">2026.11.26 前注册账号无需填码 · 任意 1 名受邀新玩家通关即可，<b>终身限领 1 次</b>。</div>';
+    }
+
+    var pct = s.progress >= 1 ? 100 : 0;
+    var countEl = document.getElementById("progressCount");
+    var fillEl = document.getElementById("progressFill");
+    var trackText = document.getElementById("progressTrackText");
+    var labelEl = document.getElementById("progressLabel");
+    var hintEl = document.getElementById("progressHint");
+
+    labelEl.innerHTML = s.isNewPlayer
+      ? "任务进度：绑定邀请码并通关指定地下城"
+      : "任务进度：受邀新玩家通关指定地下城";
+    countEl.innerHTML = s.progress >= 1 ? "1 / 1" : "0 / 1";
+    countEl.className = "progress-count" + (s.progress >= 1 ? " done" : "");
+    fillEl.style.width = pct + "%";
+    trackText.innerHTML = s.progress >= 1 ? "已达成 1 / 1" : "当前进度 0 / 1";
+
+    if (s.claimed) {
+      hintEl.innerHTML = "本账号已完成领取，3 项活动奖励已发至您的角色邮箱。";
+    } else if (s.progress >= 1) {
+      hintEl.innerHTML = "条件已达成！点击下方金色按钮立即领取全部三项奖励。";
+    } else if (s.isNewPlayer && !s.boundInviterCode) {
+      hintEl.innerHTML = "步骤 1：左侧填写他人邀请码 → 步骤 2：通关 1 次指定地下城。";
+    } else if (s.isNewPlayer) {
+      hintEl.innerHTML = "已绑定邀请码，完成 1 次指定地下城通关后自动变为 1/1。";
+    } else {
+      hintEl.innerHTML = "任意 1 名受邀新玩家通关指定地下城，进度即变为 1/1。";
+    }
+
+    var btn = document.getElementById("claimBtn");
+    if (s.claimed) {
+      btn.className = "btn-claim claimed";
+      btn.innerHTML = "本账号奖励已领取（1/1）";
+      btn.disabled = true;
+    } else if (s.canClaim) {
+      btn.className = "btn-claim ready";
+      var role = s.boundInviterCode && s.selfQualified ? "新人" : "邀请人";
+      btn.innerHTML = "领取" + role + "奖励（发至邮箱）";
+      btn.disabled = false;
+    } else {
+      btn.className = "btn-claim disabled";
+      btn.innerHTML = "尚未达成条件（0/1）";
+      btn.disabled = true;
+    }
+
+    var subEl = document.getElementById("claimSub");
+    if (s.characterName) {
+      subEl.innerHTML = "奖励将通过游戏内邮件发至当前角色【" + escHtml(s.characterName) + "】· 每账号终身限领 1 次";
+    }
+  }
+
+  function loadStatus(silent) {
+    if (!authToken) {
+      showOverlay("缺少游戏身份凭证，请从赛丽亚菜单点击「拉新邀请」重新打开。");
+      return;
+    }
+    var url = "/api/invite/status?t=" + encodeURIComponent(authToken) + "&_=" + (+new Date());
+    apiRequest("GET", url, null, function (status, data) {
+      if (status === 401 || status === 403) {
+        showOverlay((data && data.message) || "登录凭证已过期，请重新从赛丽亚菜单打开。");
+        return;
+      }
+      if (!data || !data.ok || !data.data) {
+        if (!silent) showToast((data && data.message) || "获取状态失败，请稍后重试");
+        return;
+      }
+      hideOverlay();
+      currentState = data.data;
+      render();
+      if (!silent) showToast("状态已刷新");
+    });
+  }
+
+  window.refreshStatus = function () {
+    loadStatus(false);
+  };
+
+  window.copyCode = function () {
+    if (!currentState || !currentState.myCode) return;
+    var code = currentState.myCode;
+    var ta = document.createElement("textarea");
+    ta.value = code;
+    ta.style.position = "fixed";
+    ta.style.left = "-9999px";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(ta);
+    showToast("邀请码 " + code + " 已复制到剪贴板");
+  };
+
+  window.bindInviter = function () {
+    if (busy || !currentState) return;
+    var input = document.getElementById("inviterInput");
+    var val = input ? input.value.replace(/^\s+|\s+$/g, "").toUpperCase() : "";
+    if (!val) {
+      showToast("请先输入其他玩家的邀请码");
+      return;
+    }
+    if (val === currentState.myCode) {
+      showToast("不能填写自己的邀请码");
+      return;
+    }
+    busy = true;
+    var bindBtn = document.getElementById("bindBtn");
+    if (bindBtn) {
+      bindBtn.disabled = true;
+      bindBtn.innerHTML = "提交中...";
+    }
+    apiRequest("POST", "/api/invite/bind", { token: authToken, code: val }, function (status, data) {
+      busy = false;
+      if (status === 401 || status === 403) {
+        showOverlay((data && data.message) || "登录凭证已过期，请重新打开。");
+        return;
+      }
+      if (!data || !data.ok) {
+        if (bindBtn) {
+          bindBtn.disabled = false;
+          bindBtn.innerHTML = "确认绑定";
+        }
+        showToast((data && data.message) || "绑定失败，请检查邀请码");
+        return;
+      }
+      if (data.data) {
+        currentState = data.data;
+        render();
+      } else {
+        loadStatus(true);
+      }
+      showToast(data.message || "绑定成功！");
+    });
+  };
+
+  window.claimReward = function () {
+    if (busy || !currentState || !currentState.canClaim || currentState.claimed) return;
+    busy = true;
+    var btn = document.getElementById("claimBtn");
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = "正在发放奖励...";
+    }
+    apiRequest("POST", "/api/invite/claim", { token: authToken }, function (status, data) {
+      busy = false;
+      if (status === 401 || status === 403) {
+        showOverlay((data && data.message) || "登录凭证已过期，请重新打开。");
+        return;
+      }
+      if (!data || !data.ok) {
+        render();
+        showToast((data && data.message) || "领取失败，请稍后重试");
+        return;
+      }
+      if (data.data) {
+        currentState = data.data;
+        render();
+      } else {
+        loadStatus(true);
+      }
+      showToast(data.message || "领取成功！3 项奖励已发送至您的角色邮箱");
+    });
+  };
+
+  window.openRules = function () {
+    document.getElementById("rulesModal").style.display = "block";
+  };
+  window.closeRules = function () {
+    document.getElementById("rulesModal").style.display = "none";
+  };
+
+  loadStatus(true);
+})();
+</script>
+</body>
+</html>

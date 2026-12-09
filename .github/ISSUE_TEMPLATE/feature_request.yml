@@ -1,0 +1,32 @@
+name: "功能建议 / Feature request"
+description: "提出玩法支持、协议完善、数据库/边车优化或文档改进建议"
+title: "[Feature] "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: "请先搜索已有建议。中文或 English 均可，优先描述具体使用场景、协议依据与期望行为。"
+  - type: textarea
+    id: problem
+    attributes:
+      label: "使用场景 / Use case"
+      placeholder: "目前缺少什么能力或遇到什么限制？会影响哪一类玩家或运维场景？"
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: "期望结果 / Desired behavior"
+      placeholder: "实现后用户或服务端应该如何表现？请举例说明。"
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: "建议方案与参考依据 / Proposal and references"
+      description: "可附协议抓包结构分析、PVF 字段依据或替代实现思路（请勿上传受版权保护的客户端或 PVF 原文件）。"
+  - type: textarea
+    id: compatibility
+    attributes:
+      label: "配套依赖与影响 / Compatibility and impact"
+      description: "如涉及 SQLite/MariaDB 表结构变更、客户端补丁或配置项新增，请注明。"

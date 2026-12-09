@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>啄木鸟</title>
+<link rel="stylesheet" href="/woodpecker/assets/player.css">
+</head>
+<body>
+<div class="stage">
+  <div id="toast" class="toast"></div>
+
+  <div class="topbar clearfix">
+    <div class="topbar-left">
+      <div>
+        <span class="title-badge">啄木鸟</span>
+        <span class="page-title">全员反作弊监督</span>
+      </div>
+      <div class="page-meta" id="char-meta">正在加载角色信息…</div>
+    </div>
+    <div class="topbar-right">
+      <div class="stat-pill">当前金币：<span class="val-gold" id="gold-val">--</span></div>
+      <div class="stat-pill">本小时查询：<span class="val-quota" id="quota-val">-- / 5</span></div>
+    </div>
+  </div>
+
+  <div class="notice-bar">
+    <span class="hl">举报介绍：</span>查询通关记录（每角色每小时限查 <strong>5 次</strong>）；<span class="fee">确认举报需消耗 100万金币</span>；<span class="hl">如果正确作弊，将发放奖励！</span>
+  </div>
+
+  <div class="toolbar clearfix">
+    <div class="tab-bar">
+      <button type="button" class="tab-btn active" id="tab-clears">通关记录查询</button>
+      <button type="button" class="tab-btn" id="tab-mine">我的举报记录 (<span id="my-count">0</span>)</button>
+    </div>
+    <div class="toolbar-right">
+      <span id="quota-reset-hint" style="font-size:20px;font-weight:bold;color:#9eb5d4;line-height:46px;"></span>
+    </div>
+  </div>
+
+  <!-- Tab 1: 通关记录查询 -->
+  <div id="panel-clears">
+    <div class="filter-bar clearfix">
+      <input type="text" id="dungeon-input" class="search-input" maxlength="60" placeholder="输入副本名称搜索（留空查全部）">
+      <div class="btn-group">
+        <button type="button" class="opt-btn active" id="sort-speed">按通关速度</button>
+        <button type="button" class="opt-btn" id="sort-daily">按当日通关次数</button>
+      </div>
+      <div class="btn-group">
+        <button type="button" class="opt-btn active" id="range-today">今日</button>
+        <button type="button" class="opt-btn" id="range-7d">近7日</button>
+      </div>
+      <button type="button" class="query-btn" id="btn-query">查询通关记录</button>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data-table" id="clears-table">
+        <thead>
+          <tr>
+            <th style="width:270px;">角色名 / ID</th>
+            <th style="width:140px;">名望值</th>
+            <th style="width:390px;">副本名称 / 难度</th>
+            <th style="width:170px;">通关速度</th>
+            <th style="width:145px;">当日次数</th>
+            <th style="width:225px;">通关时间</th>
+            <th style="width:152px;text-align:center;">操作</th>
+          </tr>
+        </thead>
+        <tbody id="clears-tbody"></tbody>
+      </table>
+      <div id="clears-empty" class="empty-box">
+        请设置副本名称与排序方式后，点击右上角 <strong>「查询通关记录」</strong><br>
+        每个角色每小时最多查询 <strong>5 次</strong>，打开本界面不会消耗查询次数。
+      </div>
+    </div>
+
+    <div class="footer-bar clearfix">
+      <div class="footer-left" id="clears-summary">尚未查询（本次查询不消耗金币）</div>
+      <div class="footer-right">
+        <button type="button" class="page-btn" id="btn-prev" disabled>上一页</button>
+        <span id="page-info" style="font-size:20px;font-weight:bold;color:#dce8fc;margin:0 8px;">1 / 1</span>
+        <button type="button" class="page-btn" id="btn-next" disabled>下一页</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab 2: 我的举报记录 -->
+  <div id="panel-mine" class="hidden">
+    <div class="table-wrap" style="height:680px;">
+      <table class="data-table" id="mine-table">
+        <thead>
+          <tr>
+            <th style="width:255px;">被举报角色 / ID</th>
+            <th style="width:130px;">名望值</th>
+            <th style="width:315px;">被举报副本 / 速度</th>
+            <th style="width:210px;">举报时间</th>
+            <th style="width:205px;">复审状态</th>
+            <th style="width:377px;">举报说明 / GM 复审备注</th>
+          </tr>
+        </thead>
+        <tbody id="mine-tbody"></tbody>
+      </table>
+      <div id="mine-empty" class="empty-box hidden">
+        您当前角色尚未提交过举报记录。<br>
+        发现异常速通或高频刷图玩家时，可在「通关记录查询」中提交举报；<strong>如果正确作弊，将发放奖励！</strong>
+      </div>
+    </div>
+    <div class="footer-bar clearfix">
+      <div class="footer-left">查看「我的举报记录」不消耗每小时查询次数。</div>
+      <div class="footer-right">
+        <button type="button" class="page-btn" id="btn-refresh-mine">刷新我的举报</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 确认举报弹窗 -->
+  <div id="report-modal" class="modal-mask">
+    <div class="modal-box">
+      <div class="modal-title">确认举报该条通关记录</div>
+      <div class="detail-grid" id="modal-detail"></div>
+      <div class="reward-box">
+        <div>举报介绍：提交后将把举报人与本条通关记录一并报送 GM 复审，<strong>如果正确作弊，将发放奖励！</strong></div>
+        <div class="cost-warn" id="modal-cost-line">确认举报将扣除 1,000,000 金币（100万金币）。</div>
+      </div>
+      <label class="reason-label" for="report-reason">举报说明（选填，最多300字，例如：秒杀/无CD/穿图/名望异常等）</label>
+      <input type="text" id="report-reason" class="reason-input" maxlength="300" placeholder="可简要说明怀疑作弊的原因…">
+      <div class="modal-error" id="modal-error"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-cancel" id="btn-modal-cancel">取消</button>
+        <button type="button" class="btn-confirm" id="btn-modal-confirm">确认举报（扣除100万金币）</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/woodpecker/assets/player.js"></script>
+</body>
+</html>

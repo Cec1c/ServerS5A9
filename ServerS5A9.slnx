@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="Server/DfoServer/DfoServer.csproj" />
+  <Project Path="Tools/ArchitectureCheck/ArchitectureCheck.csproj" />
+  <Project Path="Tools/PvfLib/PvfLib.csproj" />
+</Solution>

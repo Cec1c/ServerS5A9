@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="zh-Hans"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小悦账号统计 · 只读诊断</title>
+<style>
+:root{color-scheme:dark;font:16px/1.6 system-ui,sans-serif;color:#efe5d5;background:#151822}body{max-width:64rem;margin:2rem auto;padding:0 1rem}
+h1{font-size:1.8rem;margin-bottom:.1rem}h2{font-size:1.2rem}p{margin:.25rem 0 1rem}button,select{font:inherit;border:1px solid #79705d;color:inherit;background:#252a36;border-radius:.25rem;padding:.3rem .7rem}
+.controls{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin:1rem 0}dl{display:flex;gap:.75rem;flex-wrap:wrap}dl div{border:1px solid #5b5346;padding:.7rem 1rem;min-width:6rem}dd{color:#ffdb8d;font-size:1.4rem;margin:0}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:right;padding:.5rem;border-bottom:1px solid #414658;white-space:nowrap}th:first-child,td:first-child{text-align:left}
+tbody tr:nth-child(odd){background:#212531}caption{text-align:left;font-weight:bold}#status{min-height:1.6em;color:#d5c5a4}
+</style>
+<main><h1>小悦账号统计</h1><p>当前游戏会话 · 只读诊断页</p>
+<p id="identity"></p><div class="controls"><label>周期 <select id="period"></select></label>
+<label>分组 <select id="group"></select></label><label><input id="all" type="checkbox"> 包含零贡献角色</label>
+<button id="refresh" type="button">刷新</button></div>
+<p id="status" role="status">正在读取当前角色统计……</p>
+<h2>账号汇总</h2><dl id="totals"></dl><div class="scroll"><table><caption>角色贡献</caption><thead id="head"></thead><tbody id="rows"></tbody></table></div>
+</main><script src="/local/player-stats/view.js" defer></script></html>

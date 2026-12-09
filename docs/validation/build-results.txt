@@ -1,0 +1,13 @@
+  正在确定要还原的项目…
+  已还原 <repo>\Tools\ArchitectureCheck\ArchitectureCheck.csproj (用时 52 毫秒)。
+  已还原 <repo>\Tools\PvfLib\PvfLib.csproj (用时 52 毫秒)。
+  已还原 <repo>\Server\DfoServer\DfoServer.csproj (用时 1.34 秒)。
+  ArchitectureCheck -> <repo>\Tools\ArchitectureCheck\bin\Release\net10.0\ArchitectureCheck.dll
+  PvfLib -> <repo>\Tools\PvfLib\bin\Release\net10.0\PvfLib.dll
+  DfoServer -> <repo>\Server\DfoServer\bin\Release\net10.0\DfoServer.dll
+
+已成功生成。
+    0 个警告
+    0 个错误
+
+已用时间 00:00:42.82

@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  dotnet-verify:
+    name: .NET 10 Build & Architecture Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Print .NET SDK info
+        run: dotnet --info
+
+      - name: Build ServerS5A9 solution (Release)
+        run: dotnet build ServerS5A9.slnx -c Release
+
+      - name: Run ArchitectureCheck self-test
+        run: dotnet run --project Tools/ArchitectureCheck/ArchitectureCheck.csproj -c Release --no-build
+
+      - name: Smoke-test CLI help and TCP test registry
+        run: |
+          dotnet ./Server/DfoServer/bin/Release/net10.0/DfoServer.dll --help
+          dotnet ./Server/DfoServer/bin/Release/net10.0/DfoServer.dll --selftest-tcp-list-json > /tmp/tcp-test-registry.json
+          test -s /tmp/tcp-test-registry.json
+
+  rust-sidecar:
+    name: Rust PartyRelay Sidecar
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Check sidecar crate
+        run: cargo check --manifest-path Tools/PartyRelaySidecar/Cargo.toml --locked
+
+      - name: Run sidecar unit tests
+        run: cargo test --manifest-path Tools/PartyRelaySidecar/Cargo.toml --locked
+
+  hygiene-guard:
+    name: Python Syntax & Public Hygiene Guard
+    runs-on: ubuntu-latest
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run public repository hygiene guard
+        run: python scripts/check_public_hygiene.py
+
+      - name: Compile-check Python scripts
+        run: |
+          python -m py_compile \
+            Tools/DbMigrate/generate_mariadb_schema.py \
+            Tools/DbMigrate/migrate_sqlite_to_mariadb.py \
+            scripts/check_public_hygiene.py

@@ -1,0 +1,69 @@
+# .NET & general build outputs
+**/[Bb]in/
+**/[Oo]bj/
+/artifacts/
+/build/
+/dist/
+/publish/
+TestResults/
+coverage/
+
+# Rust sidecar build output
+**/target/
+
+# Python caches & virtual environments
+**/__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Local runtime, game assets, captures, and saves
+/runtime/
+/local/
+**/Logs/
+**/captures/
+**/backups/
+*.pvf
+*.npk
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.bak
+*.log
+*.jsonl
+*.pcap
+*.pcapng
+*.private.json
+stop.request
+ready.json
+
+# Secrets, certificates, and machine-specific IDE files
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+*.pem
+*.key
+*.cer
+*.crt
+*.user
+*.suo
+.vs/
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# Packaged binary archives & compiled executables
+*.zip
+*.7z
+*.rar
+*.dll
+*.exe
+*.so
+*.dylib
+*.pdb

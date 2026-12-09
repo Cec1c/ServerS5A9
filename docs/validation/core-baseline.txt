@@ -1,0 +1,34 @@
+Core baseline comparison, 2026-12-03
+No real PVF supplied; process DFO*/S5A9*/GM_ACCEPT* defaults cleared.
+
+Exported source build
+Exit code: 1
+PREY-GUIDE-LOCK first=0ms retry=203ms probeSame=0ms probeOther=0ms exhaust=406ms cancel=0ms
+PASS 97 引导终局回候战义务
+RaidClearAnnouncementTests: 29 passed
+FiendwarResidentEncounterTests: 7 passed
+LostLandLabGateTests: 52 passed
+PASS 57 眩惑日周边界、账号绑定、7层进度、1592协议、事务回滚和持久化断言
+PASS 103 服务端发行默认一次重置与后续保留断言
+PASS 16 存档导入中断访问保护断言
+PASS 18 普雷普通资源合成断言
+PASS 136 普雷普通战场、计时命名空间和终局规则断言
+Server failed: System.InvalidOperationException: FAIL: 普通普雷创建者默认第1队第1格，仍保留原加入顺序Slot0
+at DfoServer.PreyTeamProtocolTests.RunCore(), SelfTests/PreyTeamProtocolTests.cs:117
+called by SelfTestRunner.RunCoreAsync(), SelfTests/SelfTestRunner.cs:26
+
+Original deployed assembly
+Exit code: 1
+PREY-GUIDE-LOCK first=0ms retry=187ms probeSame=0ms probeOther=0ms exhaust=391ms cancel=0ms
+PASS 97 引导终局回候战义务
+RaidClearAnnouncementTests: 29 passed
+FiendwarResidentEncounterTests: 7 passed
+LostLandLabGateTests: 52 passed
+PASS 57 眩惑日周边界、账号绑定、7层进度、1592协议、事务回滚和持久化断言
+PASS 103 服务端发行默认一次重置与后续保留断言
+PASS 16 存档导入中断访问保护断言
+PASS 18 普雷普通资源合成断言
+PASS 136 普雷普通战场、计时命名空间和终局规则断言
+Server failed: System.InvalidOperationException: FAIL: 普通普雷创建者默认第1队第1格，仍保留原加入顺序Slot0
+at DfoServer.PreyTeamProtocolTests.RunCore(), SelfTests/PreyTeamProtocolTests.cs:117
+called by SelfTestRunner.RunCoreAsync(), SelfTests/SelfTestRunner.cs:26

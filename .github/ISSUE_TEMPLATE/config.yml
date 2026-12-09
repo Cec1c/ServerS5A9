@@ -1,0 +1,14 @@
+blank_issues_enabled: false
+contact_links:
+  - name: "已知问题与边界 / Known issues"
+    url: https://github.com/Cec1c/ServerS5A9/blob/main/docs/KNOWN_ISSUES.md
+    about: "查看既有核心自测边界（如普雷断言与漩涡流程现状）及源码排查入口"
+  - name: "参与贡献与验证指南 / Contributing"
+    url: https://github.com/Cec1c/ServerS5A9/blob/main/CONTRIBUTING.md
+    about: "了解分支规范、.NET 10 / Rust 本地构建与自测命令"
+  - name: "安全漏洞私密报告 / Security Advisories"
+    url: https://github.com/Cec1c/ServerS5A9/security/advisories/new
+    about: "发现认证、GM 越权或高危安全问题请走私密通道，勿发公开 Issue"
+  - name: "DNF 90 姊妹仓 / ServerS5A3 (DNF 90 Go Server)"
+    url: https://github.com/Cec1c/ServerS5A3/issues
+    about: "DNF 90 Go 服务端的问题请前往 ServerS5A3 提交，避免与 95 端混淆"

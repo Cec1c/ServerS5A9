@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>啄木鸟 · 举报复审</title>
+<link rel="stylesheet" href="/woodpecker/assets/gm.css"></head>
+<body><main><header><h1>啄木鸟举报复审</h1><button id="logout" hidden>退出 GM</button></header>
+<form id="login"><label>GM 密钥 <input type="password" id="key" autocomplete="current-password" required></label><button>登录</button></form>
+<section id="queue" hidden><form id="filter"><label>查询 <input id="search" placeholder="角色、账号、副本或通关指纹"></label>
+<label>状态 <select id="status"><option value="pending">待复审</option><option value="confirmed">已核实 · 待发奖</option><option value="rewarded">已发奖</option><option value="dismissed">已驳回</option><option value="all">全部</option></select></label><button>查询</button></form>
+<p id="totals"></p><div id="rows"></div><nav><button id="prev">上一页</button><span id="page"></span><button id="next">下一页</button></nav></section>
+<p id="feedback" role="status" aria-live="polite"></p></main><script src="/woodpecker/assets/gm.js"></script></body></html>

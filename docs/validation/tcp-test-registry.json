@@ -1,0 +1,2184 @@
+{
+  "SchemaVersion": 1,
+  "Purpose": "registration-only",
+  "Execution": "not-run",
+  "Runner": "0033d095103fa12fdec7c7f3a8376dbf04518e4195d9707b43c8fc96abc7f6aa",
+  "Groups": [
+    {
+      "Name": "support-companions",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "auction-buy-mail",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "auction-gold-gm",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "revised-beast",
+      "Kind": "default"
+    },
+    {
+      "Name": "quickslot-equipment",
+      "Kind": "default"
+    },
+    {
+      "Name": "monster-mock-battle",
+      "Kind": "default"
+    },
+    {
+      "Name": "weekly-attendance",
+      "Kind": "default"
+    },
+    {
+      "Name": "knight-shield",
+      "Kind": "default"
+    },
+    {
+      "Name": "daily-attendance-rules",
+      "Kind": "default"
+    },
+    {
+      "Name": "daily-attendance",
+      "Kind": "default"
+    },
+    {
+      "Name": "default-activities",
+      "Kind": "default"
+    },
+    {
+      "Name": "battle-pass-period-manual",
+      "Kind": "default"
+    },
+    {
+      "Name": "battle-pass-period-daily",
+      "Kind": "default"
+    },
+    {
+      "Name": "battle-pass-period-weekly",
+      "Kind": "default"
+    },
+    {
+      "Name": "battle-pass-period-utc",
+      "Kind": "default"
+    },
+    {
+      "Name": "fiendwar-raid-flow",
+      "Kind": "default"
+    },
+    {
+      "Name": "fiendwar-board-rules",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "fiendwar-facility-rules",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "fiendwar-neutral-rules",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "fiendwar-neutral-entry",
+      "Kind": "default"
+    },
+    {
+      "Name": "fiendwar-native-area-entry",
+      "Kind": "default"
+    },
+    {
+      "Name": "battle-pass-fiendwar-team-death",
+      "Kind": "default"
+    },
+    {
+      "Name": "battle-pass-fiendwar-team-boundary",
+      "Kind": "default"
+    },
+    {
+      "Name": "fiendwar-guide",
+      "Kind": "default"
+    },
+    {
+      "Name": "battle-pass-fiendwar-guide-death",
+      "Kind": "default"
+    },
+    {
+      "Name": "battle-pass-fiendwar-guide-writer",
+      "Kind": "default"
+    },
+    {
+      "Name": "battle-pass-anton-death-1",
+      "Kind": "default"
+    },
+    {
+      "Name": "battle-pass-anton-death-2",
+      "Kind": "default"
+    },
+    {
+      "Name": "battle-pass-anton-death-rollback",
+      "Kind": "default"
+    },
+    {
+      "Name": "battle-pass-anton-death-prepare-retry",
+      "Kind": "default"
+    },
+    {
+      "Name": "battle-pass-anton-death-writer",
+      "Kind": "default"
+    },
+    {
+      "Name": "fiendwar-recovery",
+      "Kind": "default"
+    },
+    {
+      "Name": "fiendwar-recovery-movie",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "fiendwar-shared-limits",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "fiendwar-reward-rules",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "fiendwar-quota-consumption",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "prey-guide",
+      "Kind": "default"
+    },
+    {
+      "Name": "prey-guide-flow",
+      "Kind": "default"
+    },
+    {
+      "Name": "prey-team-flow",
+      "Kind": "default"
+    },
+    {
+      "Name": "prey-potion-limit",
+      "Kind": "default"
+    },
+    {
+      "Name": "prey-team-lobby",
+      "Kind": "default"
+    },
+    {
+      "Name": "prey-team-landing",
+      "Kind": "default"
+    },
+    {
+      "Name": "prey-team-landing-squads",
+      "Kind": "default"
+    },
+    {
+      "Name": "prey-team-defence-landing",
+      "Kind": "default"
+    },
+    {
+      "Name": "prey-team-lobby-squads",
+      "Kind": "default"
+    },
+    {
+      "Name": "prey-team-exit",
+      "Kind": "default"
+    },
+    {
+      "Name": "prey-team-rejoin-party",
+      "Kind": "default"
+    },
+    {
+      "Name": "prey-team-side-capacity",
+      "Kind": "default"
+    },
+    {
+      "Name": "prey-normal-party",
+      "Kind": "default"
+    },
+    {
+      "Name": "prey-team-squads",
+      "Kind": "default"
+    },
+    {
+      "Name": "prey-team-phase1",
+      "Kind": "default"
+    },
+    {
+      "Name": "prey-team-auto-reward",
+      "Kind": "default"
+    },
+    {
+      "Name": "prey-team-phases",
+      "Kind": "default"
+    },
+    {
+      "Name": "prey-team-rejoin",
+      "Kind": "default"
+    },
+    {
+      "Name": "prey-team-core",
+      "Kind": "default"
+    },
+    {
+      "Name": "prey-team-rules",
+      "Kind": "default"
+    },
+    {
+      "Name": "prey-guide-battlepass-death",
+      "Kind": "default"
+    },
+    {
+      "Name": "battle-pass-luke-raid-death",
+      "Kind": "default"
+    },
+    {
+      "Name": "anton-symbol-rules",
+      "Kind": "default"
+    },
+    {
+      "Name": "raid-failure-refund",
+      "Kind": "default"
+    },
+    {
+      "Name": "anton-raid-phase-timer-221-224",
+      "Kind": "default"
+    },
+    {
+      "Name": "anton-raid-reward-formal",
+      "Kind": "default"
+    },
+    {
+      "Name": "character-copy",
+      "Kind": "default"
+    },
+    {
+      "Name": "pcroom-rules",
+      "Kind": "default"
+    },
+    {
+      "Name": "pcroom",
+      "Kind": "default"
+    },
+    {
+      "Name": "fatigue-experience",
+      "Kind": "default"
+    },
+    {
+      "Name": "quest-stage-growth",
+      "Kind": "default"
+    },
+    {
+      "Name": "quest-catalog-resources",
+      "Kind": "default"
+    },
+    {
+      "Name": "quest-live-progress",
+      "Kind": "default"
+    },
+    {
+      "Name": "settings-snapshot-rules",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "equipment-power-rules",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "frame-crc-rules",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "chat-rate-rules",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "pcroom-timepoint-rules",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "pcroom-timepoint",
+      "Kind": "default"
+    },
+    {
+      "Name": "endless-adventure",
+      "Kind": "default"
+    },
+    {
+      "Name": "endless-adventure-tcp",
+      "Kind": "default"
+    },
+    {
+      "Name": "endless-adventure-flow",
+      "Kind": "default"
+    },
+    {
+      "Name": "commands",
+      "Kind": "default"
+    },
+    {
+      "Name": "startup",
+      "Kind": "default"
+    },
+    {
+      "Name": "packet-capture",
+      "Kind": "default"
+    },
+    {
+      "Name": "packet-http",
+      "Kind": "default"
+    },
+    {
+      "Name": "town",
+      "Kind": "default"
+    },
+    {
+      "Name": "raid-npc-travel",
+      "Kind": "default"
+    },
+    {
+      "Name": "raid-board-return",
+      "Kind": "default"
+    },
+    {
+      "Name": "party-dungeon",
+      "Kind": "default"
+    },
+    {
+      "Name": "party-reinvite",
+      "Kind": "default"
+    },
+    {
+      "Name": "helper-hell-rotation",
+      "Kind": "default"
+    },
+    {
+      "Name": "guild-dungeon-party",
+      "Kind": "default"
+    },
+    {
+      "Name": "adventurer-benefits",
+      "Kind": "default"
+    },
+    {
+      "Name": "monster-battle-level",
+      "Kind": "default"
+    },
+    {
+      "Name": "monster-ai",
+      "Kind": "default"
+    },
+    {
+      "Name": "dungeon-tournament",
+      "Kind": "default"
+    },
+    {
+      "Name": "party-dungeon-modes",
+      "Kind": "default"
+    },
+    {
+      "Name": "party-relay-identity",
+      "Kind": "default"
+    },
+    {
+      "Name": "social",
+      "Kind": "default"
+    },
+    {
+      "Name": "trade",
+      "Kind": "default"
+    },
+    {
+      "Name": "marriage",
+      "Kind": "default"
+    },
+    {
+      "Name": "marriage-wedding",
+      "Kind": "default"
+    },
+    {
+      "Name": "marriage-home",
+      "Kind": "default"
+    },
+    {
+      "Name": "marriage-channel",
+      "Kind": "default"
+    },
+    {
+      "Name": "marriage-dungeon",
+      "Kind": "default"
+    },
+    {
+      "Name": "tutorial",
+      "Kind": "default"
+    },
+    {
+      "Name": "channel-entry",
+      "Kind": "default"
+    },
+    {
+      "Name": "strongway2019",
+      "Kind": "default"
+    },
+    {
+      "Name": "strongway2019-matching",
+      "Kind": "default"
+    },
+    {
+      "Name": "strongway2019-npc",
+      "Kind": "default"
+    },
+    {
+      "Name": "tag-evildom",
+      "Kind": "default"
+    },
+    {
+      "Name": "imperial-arena",
+      "Kind": "default"
+    },
+    {
+      "Name": "evildom-war",
+      "Kind": "default"
+    },
+    {
+      "Name": "evildom-war-challenge",
+      "Kind": "default"
+    },
+    {
+      "Name": "quest-lifecycle",
+      "Kind": "default"
+    },
+    {
+      "Name": "quest-extras",
+      "Kind": "default"
+    },
+    {
+      "Name": "quest-chains",
+      "Kind": "default"
+    },
+    {
+      "Name": "quest-chain-settlement",
+      "Kind": "default"
+    },
+    {
+      "Name": "quest-metro",
+      "Kind": "default"
+    },
+    {
+      "Name": "quest-auto-daily",
+      "Kind": "default"
+    },
+    {
+      "Name": "class-change-rules",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "class-change",
+      "Kind": "default"
+    },
+    {
+      "Name": "growup-change-rules",
+      "Kind": "default"
+    },
+    {
+      "Name": "growup-change",
+      "Kind": "default"
+    },
+    {
+      "Name": "stadium-quest",
+      "Kind": "default"
+    },
+    {
+      "Name": "titles",
+      "Kind": "default"
+    },
+    {
+      "Name": "collectbox-rules",
+      "Kind": "default"
+    },
+    {
+      "Name": "collectbox",
+      "Kind": "default"
+    },
+    {
+      "Name": "epic-production",
+      "Kind": "default"
+    },
+    {
+      "Name": "epic-production-rules",
+      "Kind": "default"
+    },
+    {
+      "Name": "clear-avatar",
+      "Kind": "default"
+    },
+    {
+      "Name": "adventure",
+      "Kind": "default"
+    },
+    {
+      "Name": "adventure-gm",
+      "Kind": "default"
+    },
+    {
+      "Name": "adventure-names",
+      "Kind": "default"
+    },
+    {
+      "Name": "adventure-representatives",
+      "Kind": "default"
+    },
+    {
+      "Name": "adventure-expeditions",
+      "Kind": "default"
+    },
+    {
+      "Name": "adventure-shop",
+      "Kind": "default"
+    },
+    {
+      "Name": "adventure-capsules",
+      "Kind": "default"
+    },
+    {
+      "Name": "adventure-weekly",
+      "Kind": "default"
+    },
+    {
+      "Name": "selection-contents",
+      "Kind": "default"
+    },
+    {
+      "Name": "quest-gold-mail",
+      "Kind": "default"
+    },
+    {
+      "Name": "quest-cash-reward",
+      "Kind": "default"
+    },
+    {
+      "Name": "quest-anton-unlock",
+      "Kind": "default"
+    },
+    {
+      "Name": "quest-pet-reward",
+      "Kind": "default"
+    },
+    {
+      "Name": "quest-eligibility-mail",
+      "Kind": "default"
+    },
+    {
+      "Name": "quest-account-sync",
+      "Kind": "default"
+    },
+    {
+      "Name": "quest-hell-challenge",
+      "Kind": "default"
+    },
+    {
+      "Name": "quest-continuation",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "story-digest",
+      "Kind": "default"
+    },
+    {
+      "Name": "quest-manual-skip",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "quest-question-state",
+      "Kind": "default"
+    },
+    {
+      "Name": "quest-ticket",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "levelup-ticket",
+      "Kind": "default"
+    },
+    {
+      "Name": "levelup-ticket-rules",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "levelup-table-rules",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "experience-consumable",
+      "Kind": "default"
+    },
+    {
+      "Name": "legacy-status",
+      "Kind": "default"
+    },
+    {
+      "Name": "legacy-status-rules",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "action-consumables",
+      "Kind": "default"
+    },
+    {
+      "Name": "dungeon-incount-ticket",
+      "Kind": "default"
+    },
+    {
+      "Name": "stackable-actions",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "permanent-growth",
+      "Kind": "default"
+    },
+    {
+      "Name": "experience-consumable-rules",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "quest-specified-ticket",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "quest-awakening-ticket",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "quest-play-only",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "quest-auto-meet",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "quest-npc-mapping",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "quest-range-recovery",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "quest-hidden",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "quest-replay",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "quest-initialization",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "story-cinematic",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "quest-mainline",
+      "Kind": "default"
+    },
+    {
+      "Name": "story-scenes",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "story-quest-entry",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "story-publication",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "quest-core-rewards",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "retired-dungeon-entry",
+      "Kind": "default"
+    },
+    {
+      "Name": "dungeon-probe",
+      "Kind": "default"
+    },
+    {
+      "Name": "experience-bonuses",
+      "Kind": "default"
+    },
+    {
+      "Name": "hosted-dungeon-eligibility",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "formal-dungeon",
+      "Kind": "default"
+    },
+    {
+      "Name": "contaminated-timegate",
+      "Kind": "default"
+    },
+    {
+      "Name": "dungeon-growth",
+      "Kind": "default"
+    },
+    {
+      "Name": "grief-tower",
+      "Kind": "default"
+    },
+    {
+      "Name": "durability",
+      "Kind": "default"
+    },
+    {
+      "Name": "dungeon-training",
+      "Kind": "default"
+    },
+    {
+      "Name": "class-experience",
+      "Kind": "default"
+    },
+    {
+      "Name": "dungeon-practice",
+      "Kind": "default"
+    },
+    {
+      "Name": "dungeon-revive",
+      "Kind": "default"
+    },
+    {
+      "Name": "dungeon-altars",
+      "Kind": "default"
+    },
+    {
+      "Name": "altar-seeking-entry",
+      "Kind": "default"
+    },
+    {
+      "Name": "lost-land",
+      "Kind": "default"
+    },
+    {
+      "Name": "dungeon-enter-count",
+      "Kind": "default"
+    },
+    {
+      "Name": "dungeon-incount-retry",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "daybreak-entry",
+      "Kind": "default"
+    },
+    {
+      "Name": "dungeon-despair",
+      "Kind": "default"
+    },
+    {
+      "Name": "dungeon-dazzlement",
+      "Kind": "default"
+    },
+    {
+      "Name": "hero-tomb-entry",
+      "Kind": "default"
+    },
+    {
+      "Name": "assault-result-menu",
+      "Kind": "default"
+    },
+    {
+      "Name": "assault-hunt-quest",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "operation-hope",
+      "Kind": "default"
+    },
+    {
+      "Name": "otherverse-drop-rules",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "otherverse-ancient",
+      "Kind": "default"
+    },
+    {
+      "Name": "party-otherverse-ancient",
+      "Kind": "default"
+    },
+    {
+      "Name": "special-normal-entry",
+      "Kind": "default"
+    },
+    {
+      "Name": "dungeon-entry-plan",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "dungeon-entry-cost",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "rift-daily-rules",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "particular-hell-entry",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "particular-hell-socket",
+      "Kind": "default"
+    },
+    {
+      "Name": "alternative-hell-tickets",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "alternative-hell-socket",
+      "Kind": "default"
+    },
+    {
+      "Name": "sleepy-hollow-socket",
+      "Kind": "default"
+    },
+    {
+      "Name": "week-dungeon-rewards",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "pandemonium-regional-drops",
+      "Kind": "default"
+    },
+    {
+      "Name": "sleepy-hollow-materials",
+      "Kind": "default"
+    },
+    {
+      "Name": "ekern-cycle",
+      "Kind": "default"
+    },
+    {
+      "Name": "tayberrs-cards",
+      "Kind": "default"
+    },
+    {
+      "Name": "tayberrs-settlement",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "champion-policy",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "epic-road-admission",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "dungeon-clear-battle-pass",
+      "Kind": "default"
+    },
+    {
+      "Name": "dungeon-settlement",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "dungeon-settlement-session",
+      "Kind": "default"
+    },
+    {
+      "Name": "dungeon-drop-storage",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "dungeon-passive-items",
+      "Kind": "default"
+    },
+    {
+      "Name": "dungeon-pickup-slots",
+      "Kind": "default"
+    },
+    {
+      "Name": "jobs",
+      "Kind": "default"
+    },
+    {
+      "Name": "cargo-move-order",
+      "Kind": "default"
+    },
+    {
+      "Name": "inventory",
+      "Kind": "default"
+    },
+    {
+      "Name": "talisman",
+      "Kind": "default"
+    },
+    {
+      "Name": "consumable-use",
+      "Kind": "default"
+    },
+    {
+      "Name": "consumable-effects",
+      "Kind": "default"
+    },
+    {
+      "Name": "treasure-hunter-potions",
+      "Kind": "default"
+    },
+    {
+      "Name": "consumable-disguise",
+      "Kind": "default"
+    },
+    {
+      "Name": "consumable-random-disguise",
+      "Kind": "default"
+    },
+    {
+      "Name": "teleport",
+      "Kind": "default"
+    },
+    {
+      "Name": "teleport-privilege",
+      "Kind": "default"
+    },
+    {
+      "Name": "solo-party",
+      "Kind": "default"
+    },
+    {
+      "Name": "pvp-training",
+      "Kind": "default"
+    },
+    {
+      "Name": "steel-learning",
+      "Kind": "default"
+    },
+    {
+      "Name": "pvp-arena",
+      "Kind": "default"
+    },
+    {
+      "Name": "pvp-private-character",
+      "Kind": "default"
+    },
+    {
+      "Name": "consumable-use-rules",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "various-buff-rules",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "inventory-persistence",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "resource-survey",
+      "Kind": "survey"
+    },
+    {
+      "Name": "skills",
+      "Kind": "default"
+    },
+    {
+      "Name": "skill-switch-inventory",
+      "Kind": "default"
+    },
+    {
+      "Name": "skill-slots",
+      "Kind": "default"
+    },
+    {
+      "Name": "skill-material",
+      "Kind": "default"
+    },
+    {
+      "Name": "gm-progress",
+      "Kind": "default"
+    },
+    {
+      "Name": "gm-debug",
+      "Kind": "default"
+    },
+    {
+      "Name": "gm-fatigue-global",
+      "Kind": "default"
+    },
+    {
+      "Name": "special-containers",
+      "Kind": "default"
+    },
+    {
+      "Name": "guild-medals",
+      "Kind": "default"
+    },
+    {
+      "Name": "guild-directory",
+      "Kind": "default"
+    },
+    {
+      "Name": "guild-panel",
+      "Kind": "default"
+    },
+    {
+      "Name": "guild-management",
+      "Kind": "default"
+    },
+    {
+      "Name": "guild-applications",
+      "Kind": "default"
+    },
+    {
+      "Name": "guild-governance",
+      "Kind": "default"
+    },
+    {
+      "Name": "guild-cargo",
+      "Kind": "default"
+    },
+    {
+      "Name": "guild-economy",
+      "Kind": "default"
+    },
+    {
+      "Name": "guild-appearance",
+      "Kind": "default"
+    },
+    {
+      "Name": "guild-npc-benefits",
+      "Kind": "default"
+    },
+    {
+      "Name": "guild-contribution",
+      "Kind": "default"
+    },
+    {
+      "Name": "guild-contribution-rules",
+      "Kind": "default"
+    },
+    {
+      "Name": "guild-teleport",
+      "Kind": "default"
+    },
+    {
+      "Name": "guild-dungeon-scroll-rules",
+      "Kind": "default"
+    },
+    {
+      "Name": "guild-level-recovery-rules",
+      "Kind": "default"
+    },
+    {
+      "Name": "guild-permit",
+      "Kind": "default"
+    },
+    {
+      "Name": "guild-permit-sequential",
+      "Kind": "default"
+    },
+    {
+      "Name": "currency",
+      "Kind": "default"
+    },
+    {
+      "Name": "currency-rules",
+      "Kind": "default"
+    },
+    {
+      "Name": "mileage",
+      "Kind": "default"
+    },
+    {
+      "Name": "mileage-shop",
+      "Kind": "default"
+    },
+    {
+      "Name": "token-cera",
+      "Kind": "default"
+    },
+    {
+      "Name": "cargo",
+      "Kind": "default"
+    },
+    {
+      "Name": "cargo-purchase",
+      "Kind": "default"
+    },
+    {
+      "Name": "shop",
+      "Kind": "default"
+    },
+    {
+      "Name": "anton-entry-material",
+      "Kind": "default"
+    },
+    {
+      "Name": "cash-shop",
+      "Kind": "default"
+    },
+    {
+      "Name": "privilege-service",
+      "Kind": "default"
+    },
+    {
+      "Name": "battle-pass-skill-material",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "battle-pass",
+      "Kind": "default"
+    },
+    {
+      "Name": "cash-shop-promotions",
+      "Kind": "default"
+    },
+    {
+      "Name": "cash-shop-promotion-mail-rules",
+      "Kind": "default"
+    },
+    {
+      "Name": "cash-shop-promotion-mail",
+      "Kind": "default"
+    },
+    {
+      "Name": "name-tag",
+      "Kind": "default"
+    },
+    {
+      "Name": "character-slots",
+      "Kind": "default"
+    },
+    {
+      "Name": "character-rename-card",
+      "Kind": "default"
+    },
+    {
+      "Name": "devil-contract",
+      "Kind": "default"
+    },
+    {
+      "Name": "devil-quest",
+      "Kind": "default"
+    },
+    {
+      "Name": "clear-reward-storage",
+      "Kind": "default"
+    },
+    {
+      "Name": "strongway2019-event",
+      "Kind": "default"
+    },
+    {
+      "Name": "database-schema",
+      "Kind": "default"
+    },
+    {
+      "Name": "notice-storage",
+      "Kind": "default"
+    },
+    {
+      "Name": "notice",
+      "Kind": "default"
+    },
+    {
+      "Name": "settings-storage",
+      "Kind": "default"
+    },
+    {
+      "Name": "epic-wish-storage",
+      "Kind": "default"
+    },
+    {
+      "Name": "epic-wish",
+      "Kind": "default"
+    },
+    {
+      "Name": "cera-package",
+      "Kind": "default"
+    },
+    {
+      "Name": "premium-contract",
+      "Kind": "default"
+    },
+    {
+      "Name": "premium-login",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "premium-contract-rules",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "growth-cube-contract",
+      "Kind": "default"
+    },
+    {
+      "Name": "enchantment",
+      "Kind": "default"
+    },
+    {
+      "Name": "enhancement",
+      "Kind": "default"
+    },
+    {
+      "Name": "equipment-upgrade-announcements",
+      "Kind": "default"
+    },
+    {
+      "Name": "amplification-options",
+      "Kind": "default"
+    },
+    {
+      "Name": "amplification-upgrade",
+      "Kind": "default"
+    },
+    {
+      "Name": "pumpkinball-amplifier",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "creature-egg",
+      "Kind": "default"
+    },
+    {
+      "Name": "creature-seal",
+      "Kind": "default"
+    },
+    {
+      "Name": "creature-skin",
+      "Kind": "default"
+    },
+    {
+      "Name": "aura-skin",
+      "Kind": "default"
+    },
+    {
+      "Name": "inventory-expansion",
+      "Kind": "default"
+    },
+    {
+      "Name": "reward-epic-exchange",
+      "Kind": "default"
+    },
+    {
+      "Name": "aura-action",
+      "Kind": "default"
+    },
+    {
+      "Name": "avatar-capacity",
+      "Kind": "default"
+    },
+    {
+      "Name": "gift-selection-tcp",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "sea-rage-weapon-gift",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "similar-gift-type",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "gift-selection-resources",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "creature-system",
+      "Kind": "default"
+    },
+    {
+      "Name": "creature-transport",
+      "Kind": "default"
+    },
+    {
+      "Name": "equipment-transfer-seal",
+      "Kind": "default"
+    },
+    {
+      "Name": "creature-change",
+      "Kind": "default"
+    },
+    {
+      "Name": "item-change",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "creature-group",
+      "Kind": "default"
+    },
+    {
+      "Name": "creature-dungeon",
+      "Kind": "default"
+    },
+    {
+      "Name": "avatar-package",
+      "Kind": "default"
+    },
+    {
+      "Name": "emblem-compound",
+      "Kind": "default"
+    },
+    {
+      "Name": "monster-card-bind",
+      "Kind": "default"
+    },
+    {
+      "Name": "monster-card-upgrade",
+      "Kind": "default"
+    },
+    {
+      "Name": "guild-compound",
+      "Kind": "default"
+    },
+    {
+      "Name": "equipment-emblem",
+      "Kind": "default"
+    },
+    {
+      "Name": "avatar-compound",
+      "Kind": "default"
+    },
+    {
+      "Name": "avatar-dye",
+      "Kind": "default"
+    },
+    {
+      "Name": "avatar-ability-change",
+      "Kind": "default"
+    },
+    {
+      "Name": "avatar-socket",
+      "Kind": "default"
+    },
+    {
+      "Name": "avatar-emblem",
+      "Kind": "default"
+    },
+    {
+      "Name": "mailbox",
+      "Kind": "default"
+    },
+    {
+      "Name": "gm-assets",
+      "Kind": "default"
+    },
+    {
+      "Name": "recharge-web",
+      "Kind": "default"
+    },
+    {
+      "Name": "repair",
+      "Kind": "default"
+    },
+    {
+      "Name": "random-option",
+      "Kind": "default"
+    },
+    {
+      "Name": "equipment-quality",
+      "Kind": "default"
+    },
+    {
+      "Name": "texture-change",
+      "Kind": "default"
+    },
+    {
+      "Name": "equipment-upgrade",
+      "Kind": "default"
+    },
+    {
+      "Name": "echon-equipment",
+      "Kind": "default"
+    },
+    {
+      "Name": "equipment-transmission",
+      "Kind": "default"
+    },
+    {
+      "Name": "equipment-effect",
+      "Kind": "default"
+    },
+    {
+      "Name": "weapon-skin",
+      "Kind": "default"
+    },
+    {
+      "Name": "emoticon",
+      "Kind": "default"
+    },
+    {
+      "Name": "skin-recent",
+      "Kind": "default"
+    },
+    {
+      "Name": "refinement",
+      "Kind": "default"
+    },
+    {
+      "Name": "refinement-tickets",
+      "Kind": "default"
+    },
+    {
+      "Name": "disjoint",
+      "Kind": "default"
+    },
+    {
+      "Name": "expert-job-learning",
+      "Kind": "default"
+    },
+    {
+      "Name": "expert-job-actions",
+      "Kind": "default"
+    },
+    {
+      "Name": "expert-job-trade",
+      "Kind": "default"
+    },
+    {
+      "Name": "avatar-disjoint",
+      "Kind": "default"
+    },
+    {
+      "Name": "avatar-preset",
+      "Kind": "default"
+    },
+    {
+      "Name": "npc-favor",
+      "Kind": "default"
+    },
+    {
+      "Name": "fatigue-daily",
+      "Kind": "default"
+    },
+    {
+      "Name": "item-daily-expire",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "epic-book",
+      "Kind": "default"
+    },
+    {
+      "Name": "epic-piece-drops",
+      "Kind": "default"
+    },
+    {
+      "Name": "secret-shop",
+      "Kind": "default"
+    },
+    {
+      "Name": "material-exchange",
+      "Kind": "default"
+    },
+    {
+      "Name": "recipe-craft",
+      "Kind": "default"
+    },
+    {
+      "Name": "upgrade-chronicle",
+      "Kind": "default"
+    },
+    {
+      "Name": "chronicle-enchant",
+      "Kind": "default"
+    },
+    {
+      "Name": "daily-retained-booster",
+      "Kind": "default"
+    },
+    {
+      "Name": "booster",
+      "Kind": "default"
+    },
+    {
+      "Name": "magic-box",
+      "Kind": "default"
+    },
+    {
+      "Name": "lottery",
+      "Kind": "default"
+    },
+    {
+      "Name": "vending",
+      "Kind": "default"
+    },
+    {
+      "Name": "rune-box",
+      "Kind": "default"
+    },
+    {
+      "Name": "limit-cube",
+      "Kind": "default"
+    },
+    {
+      "Name": "booster-selection-rules",
+      "Kind": "default"
+    },
+    {
+      "Name": "booster-selection",
+      "Kind": "default"
+    },
+    {
+      "Name": "returning-adventurer-items",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "booster-equipment",
+      "Kind": "default"
+    },
+    {
+      "Name": "authentication",
+      "Kind": "default"
+    },
+    {
+      "Name": "native-login",
+      "Kind": "default"
+    },
+    {
+      "Name": "native-channel",
+      "Kind": "default"
+    },
+    {
+      "Name": "settings",
+      "Kind": "default"
+    },
+    {
+      "Name": "keepalive",
+      "Kind": "default"
+    },
+    {
+      "Name": "emotion",
+      "Kind": "default"
+    },
+    {
+      "Name": "chat",
+      "Kind": "default"
+    },
+    {
+      "Name": "chat-emoticon",
+      "Kind": "default"
+    },
+    {
+      "Name": "packet-compatibility",
+      "Kind": "default"
+    },
+    {
+      "Name": "luke-scene-namespace",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "raid-create",
+      "Kind": "default"
+    },
+    {
+      "Name": "anton-raid",
+      "Kind": "default"
+    },
+    {
+      "Name": "anton-raid-rejoin",
+      "Kind": "default"
+    },
+    {
+      "Name": "anton-raid-rejoin-recover",
+      "Kind": "default"
+    },
+    {
+      "Name": "anton-raid-rejoin-client-notify",
+      "Kind": "default"
+    },
+    {
+      "Name": "anton-tcp-probe",
+      "Kind": "default"
+    },
+    {
+      "Name": "anton-raid-gap",
+      "Kind": "default"
+    },
+    {
+      "Name": "anton-raid-phase1",
+      "Kind": "default"
+    },
+    {
+      "Name": "anton-raid-card600-601",
+      "Kind": "default"
+    },
+    {
+      "Name": "anton-raid-reward-timeout",
+      "Kind": "default"
+    },
+    {
+      "Name": "raid-start-minimum",
+      "Kind": "default"
+    },
+    {
+      "Name": "luke-raid",
+      "Kind": "default"
+    },
+    {
+      "Name": "luke-symbol103-handler",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "luke-raid-original-gate",
+      "Kind": "default"
+    },
+    {
+      "Name": "luke-raid-start",
+      "Kind": "default"
+    },
+    {
+      "Name": "luke-raid-run",
+      "Kind": "default"
+    },
+    {
+      "Name": "luke-raid-energy-objects",
+      "Kind": "default"
+    },
+    {
+      "Name": "luke-raid-disconnect-candidates",
+      "Kind": "default"
+    },
+    {
+      "Name": "luke-raid-facilities",
+      "Kind": "default"
+    },
+    {
+      "Name": "luke-raid-fixed-route",
+      "Kind": "default"
+    },
+    {
+      "Name": "luke-reward-restart",
+      "Kind": "targeted"
+    },
+    {
+      "Name": "luke-raid-phases",
+      "Kind": "default"
+    },
+    {
+      "Name": "luke-raid-production",
+      "Kind": "default"
+    },
+    {
+      "Name": "luke-raid-recovery",
+      "Kind": "default"
+    },
+    {
+      "Name": "luke-raid-result600",
+      "Kind": "default"
+    },
+    {
+      "Name": "luke-raid-timers",
+      "Kind": "default"
+    },
+    {
+      "Name": "luke-raid-phase-timeout",
+      "Kind": "default"
+    },
+    {
+      "Name": "raid-channel-type",
+      "Kind": "default"
+    },
+    {
+      "Name": "raid-channel-landing",
+      "Kind": "default"
+    },
+    {
+      "Name": "raid-channel-relogin",
+      "Kind": "default"
+    },
+    {
+      "Name": "raid-channel-events",
+      "Kind": "default"
+    },
+    {
+      "Name": "special-channel-landing",
+      "Kind": "default"
+    },
+    {
+      "Name": "xian-village-door",
+      "Kind": "default"
+    },
+    {
+      "Name": "presence",
+      "Kind": "default"
+    },
+    {
+      "Name": "gm-events",
+      "Kind": "default"
+    },
+    {
+      "Name": "server-event-publication",
+      "Kind": "default"
+    },
+    {
+      "Name": "gm-web-accept",
+      "Kind": "default"
+    }
+  ],
+  "DefaultGroups": [
+    "revised-beast",
+    "quickslot-equipment",
+    "monster-mock-battle",
+    "weekly-attendance",
+    "knight-shield",
+    "daily-attendance-rules",
+    "daily-attendance",
+    "default-activities",
+    "battle-pass-period-manual",
+    "battle-pass-period-daily",
+    "battle-pass-period-weekly",
+    "battle-pass-period-utc",
+    "fiendwar-raid-flow",
+    "fiendwar-neutral-entry",
+    "fiendwar-native-area-entry",
+    "battle-pass-fiendwar-team-death",
+    "battle-pass-fiendwar-team-boundary",
+    "fiendwar-guide",
+    "battle-pass-fiendwar-guide-death",
+    "battle-pass-fiendwar-guide-writer",
+    "battle-pass-anton-death-1",
+    "battle-pass-anton-death-2",
+    "battle-pass-anton-death-rollback",
+    "battle-pass-anton-death-prepare-retry",
+    "battle-pass-anton-death-writer",
+    "fiendwar-recovery",
+    "prey-guide",
+    "prey-guide-flow",
+    "prey-team-flow",
+    "prey-potion-limit",
+    "prey-team-lobby",
+    "prey-team-landing",
+    "prey-team-landing-squads",
+    "prey-team-defence-landing",
+    "prey-team-lobby-squads",
+    "prey-team-exit",
+    "prey-team-rejoin-party",
+    "prey-team-side-capacity",
+    "prey-normal-party",
+    "prey-team-squads",
+    "prey-team-phase1",
+    "prey-team-auto-reward",
+    "prey-team-phases",
+    "prey-team-rejoin",
+    "prey-team-core",
+    "prey-team-rules",
+    "prey-guide-battlepass-death",
+    "battle-pass-luke-raid-death",
+    "anton-symbol-rules",
+    "raid-failure-refund",
+    "anton-raid-phase-timer-221-224",
+    "anton-raid-reward-formal",
+    "character-copy",
+    "pcroom-rules",
+    "pcroom",
+    "fatigue-experience",
+    "quest-stage-growth",
+    "quest-catalog-resources",
+    "quest-live-progress",
+    "pcroom-timepoint",
+    "endless-adventure",
+    "endless-adventure-tcp",
+    "endless-adventure-flow",
+    "commands",
+    "startup",
+    "packet-capture",
+    "packet-http",
+    "town",
+    "raid-npc-travel",
+    "raid-board-return",
+    "party-dungeon",
+    "party-reinvite",
+    "helper-hell-rotation",
+    "guild-dungeon-party",
+    "adventurer-benefits",
+    "monster-battle-level",
+    "monster-ai",
+    "dungeon-tournament",
+    "party-dungeon-modes",
+    "party-relay-identity",
+    "social",
+    "trade",
+    "marriage",
+    "marriage-wedding",
+    "marriage-home",
+    "marriage-channel",
+    "marriage-dungeon",
+    "tutorial",
+    "channel-entry",
+    "strongway2019",
+    "strongway2019-matching",
+    "strongway2019-npc",
+    "tag-evildom",
+    "imperial-arena",
+    "evildom-war",
+    "evildom-war-challenge",
+    "quest-lifecycle",
+    "quest-extras",
+    "quest-chains",
+    "quest-chain-settlement",
+    "quest-metro",
+    "quest-auto-daily",
+    "class-change",
+    "growup-change-rules",
+    "growup-change",
+    "stadium-quest",
+    "titles",
+    "collectbox-rules",
+    "collectbox",
+    "epic-production",
+    "epic-production-rules",
+    "clear-avatar",
+    "adventure",
+    "adventure-gm",
+    "adventure-names",
+    "adventure-representatives",
+    "adventure-expeditions",
+    "adventure-shop",
+    "adventure-capsules",
+    "adventure-weekly",
+    "selection-contents",
+    "quest-gold-mail",
+    "quest-cash-reward",
+    "quest-anton-unlock",
+    "quest-pet-reward",
+    "quest-eligibility-mail",
+    "quest-account-sync",
+    "quest-hell-challenge",
+    "story-digest",
+    "quest-question-state",
+    "levelup-ticket",
+    "experience-consumable",
+    "legacy-status",
+    "action-consumables",
+    "dungeon-incount-ticket",
+    "permanent-growth",
+    "quest-mainline",
+    "retired-dungeon-entry",
+    "dungeon-probe",
+    "experience-bonuses",
+    "formal-dungeon",
+    "contaminated-timegate",
+    "dungeon-growth",
+    "grief-tower",
+    "durability",
+    "dungeon-training",
+    "class-experience",
+    "dungeon-practice",
+    "dungeon-revive",
+    "dungeon-altars",
+    "altar-seeking-entry",
+    "lost-land",
+    "dungeon-enter-count",
+    "daybreak-entry",
+    "dungeon-despair",
+    "dungeon-dazzlement",
+    "hero-tomb-entry",
+    "assault-result-menu",
+    "operation-hope",
+    "otherverse-ancient",
+    "party-otherverse-ancient",
+    "special-normal-entry",
+    "particular-hell-socket",
+    "alternative-hell-socket",
+    "sleepy-hollow-socket",
+    "pandemonium-regional-drops",
+    "sleepy-hollow-materials",
+    "ekern-cycle",
+    "tayberrs-cards",
+    "dungeon-clear-battle-pass",
+    "dungeon-settlement-session",
+    "dungeon-passive-items",
+    "dungeon-pickup-slots",
+    "jobs",
+    "cargo-move-order",
+    "inventory",
+    "talisman",
+    "consumable-use",
+    "consumable-effects",
+    "treasure-hunter-potions",
+    "consumable-disguise",
+    "consumable-random-disguise",
+    "teleport",
+    "teleport-privilege",
+    "solo-party",
+    "pvp-training",
+    "steel-learning",
+    "pvp-arena",
+    "pvp-private-character",
+    "skills",
+    "skill-switch-inventory",
+    "skill-slots",
+    "skill-material",
+    "gm-progress",
+    "gm-debug",
+    "gm-fatigue-global",
+    "special-containers",
+    "guild-medals",
+    "guild-directory",
+    "guild-panel",
+    "guild-management",
+    "guild-applications",
+    "guild-governance",
+    "guild-cargo",
+    "guild-economy",
+    "guild-appearance",
+    "guild-npc-benefits",
+    "guild-contribution",
+    "guild-contribution-rules",
+    "guild-teleport",
+    "guild-dungeon-scroll-rules",
+    "guild-level-recovery-rules",
+    "guild-permit",
+    "guild-permit-sequential",
+    "currency",
+    "currency-rules",
+    "mileage",
+    "mileage-shop",
+    "token-cera",
+    "cargo",
+    "cargo-purchase",
+    "shop",
+    "anton-entry-material",
+    "cash-shop",
+    "privilege-service",
+    "battle-pass",
+    "cash-shop-promotions",
+    "cash-shop-promotion-mail-rules",
+    "cash-shop-promotion-mail",
+    "name-tag",
+    "character-slots",
+    "character-rename-card",
+    "devil-contract",
+    "devil-quest",
+    "clear-reward-storage",
+    "strongway2019-event",
+    "database-schema",
+    "notice-storage",
+    "notice",
+    "settings-storage",
+    "epic-wish-storage",
+    "epic-wish",
+    "cera-package",
+    "premium-contract",
+    "growth-cube-contract",
+    "enchantment",
+    "enhancement",
+    "equipment-upgrade-announcements",
+    "amplification-options",
+    "amplification-upgrade",
+    "creature-egg",
+    "creature-seal",
+    "creature-skin",
+    "aura-skin",
+    "inventory-expansion",
+    "reward-epic-exchange",
+    "aura-action",
+    "avatar-capacity",
+    "creature-system",
+    "creature-transport",
+    "equipment-transfer-seal",
+    "creature-change",
+    "creature-group",
+    "creature-dungeon",
+    "avatar-package",
+    "emblem-compound",
+    "monster-card-bind",
+    "monster-card-upgrade",
+    "guild-compound",
+    "equipment-emblem",
+    "avatar-compound",
+    "avatar-dye",
+    "avatar-ability-change",
+    "avatar-socket",
+    "avatar-emblem",
+    "mailbox",
+    "gm-assets",
+    "recharge-web",
+    "repair",
+    "random-option",
+    "equipment-quality",
+    "texture-change",
+    "equipment-upgrade",
+    "echon-equipment",
+    "equipment-transmission",
+    "equipment-effect",
+    "weapon-skin",
+    "emoticon",
+    "skin-recent",
+    "refinement",
+    "refinement-tickets",
+    "disjoint",
+    "expert-job-learning",
+    "expert-job-actions",
+    "expert-job-trade",
+    "avatar-disjoint",
+    "avatar-preset",
+    "npc-favor",
+    "fatigue-daily",
+    "epic-book",
+    "epic-piece-drops",
+    "secret-shop",
+    "material-exchange",
+    "recipe-craft",
+    "upgrade-chronicle",
+    "chronicle-enchant",
+    "daily-retained-booster",
+    "booster",
+    "magic-box",
+    "lottery",
+    "vending",
+    "rune-box",
+    "limit-cube",
+    "booster-selection-rules",
+    "booster-selection",
+    "booster-equipment",
+    "authentication",
+    "native-login",
+    "native-channel",
+    "settings",
+    "keepalive",
+    "emotion",
+    "chat",
+    "chat-emoticon",
+    "packet-compatibility",
+    "raid-create",
+    "anton-raid",
+    "anton-raid-rejoin",
+    "anton-raid-rejoin-recover",
+    "anton-raid-rejoin-client-notify",
+    "anton-tcp-probe",
+    "anton-raid-gap",
+    "anton-raid-phase1",
+    "anton-raid-card600-601",
+    "anton-raid-reward-timeout",
+    "raid-start-minimum",
+    "luke-raid",
+    "luke-raid-original-gate",
+    "luke-raid-start",
+    "luke-raid-run",
+    "luke-raid-energy-objects",
+    "luke-raid-disconnect-candidates",
+    "luke-raid-facilities",
+    "luke-raid-fixed-route",
+    "luke-raid-phases",
+    "luke-raid-production",
+    "luke-raid-recovery",
+    "luke-raid-result600",
+    "luke-raid-timers",
+    "luke-raid-phase-timeout",
+    "raid-channel-type",
+    "raid-channel-landing",
+    "raid-channel-relogin",
+    "raid-channel-events",
+    "special-channel-landing",
+    "xian-village-door",
+    "presence",
+    "gm-events",
+    "server-event-publication",
+    "gm-web-accept"
+  ],
+  "TargetedGroups": [
+    "support-companions",
+    "auction-buy-mail",
+    "auction-gold-gm",
+    "fiendwar-board-rules",
+    "fiendwar-facility-rules",
+    "fiendwar-neutral-rules",
+    "fiendwar-recovery-movie",
+    "fiendwar-shared-limits",
+    "fiendwar-reward-rules",
+    "fiendwar-quota-consumption",
+    "settings-snapshot-rules",
+    "equipment-power-rules",
+    "frame-crc-rules",
+    "chat-rate-rules",
+    "pcroom-timepoint-rules",
+    "class-change-rules",
+    "quest-continuation",
+    "quest-manual-skip",
+    "quest-ticket",
+    "levelup-ticket-rules",
+    "levelup-table-rules",
+    "legacy-status-rules",
+    "stackable-actions",
+    "experience-consumable-rules",
+    "quest-specified-ticket",
+    "quest-awakening-ticket",
+    "quest-play-only",
+    "quest-auto-meet",
+    "quest-npc-mapping",
+    "quest-range-recovery",
+    "quest-hidden",
+    "quest-replay",
+    "quest-initialization",
+    "story-cinematic",
+    "story-scenes",
+    "story-quest-entry",
+    "story-publication",
+    "quest-core-rewards",
+    "hosted-dungeon-eligibility",
+    "dungeon-incount-retry",
+    "assault-hunt-quest",
+    "otherverse-drop-rules",
+    "dungeon-entry-plan",
+    "dungeon-entry-cost",
+    "rift-daily-rules",
+    "particular-hell-entry",
+    "alternative-hell-tickets",
+    "week-dungeon-rewards",
+    "tayberrs-settlement",
+    "champion-policy",
+    "epic-road-admission",
+    "dungeon-settlement",
+    "dungeon-drop-storage",
+    "consumable-use-rules",
+    "various-buff-rules",
+    "inventory-persistence",
+    "battle-pass-skill-material",
+    "premium-login",
+    "premium-contract-rules",
+    "pumpkinball-amplifier",
+    "gift-selection-tcp",
+    "sea-rage-weapon-gift",
+    "similar-gift-type",
+    "gift-selection-resources",
+    "item-change",
+    "item-daily-expire",
+    "returning-adventurer-items",
+    "luke-scene-namespace",
+    "luke-symbol103-handler",
+    "luke-reward-restart"
+  ],
+  "SurveyGroups": [
+    "resource-survey"
+  ],
+  "Aliases": {
+    "dungeon-story-events": [
+      "story-cinematic",
+      "story-scenes",
+      "story-quest-entry",
+      "story-publication"
+    ],
+    "quests": [
+      "quest-lifecycle",
+      "quest-extras",
+      "quest-chains",
+      "quest-chain-settlement",
+      "quest-metro"
+    ]
+  }
+}

@@ -1,0 +1,35 @@
+name: "使用与开发咨询 / Question"
+description: "关于 .NET 10 构建、SQLite/MariaDB 配置、Rust 边车接入或自测用法的提问"
+title: "[Question] "
+labels: [question]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        提问前建议先查阅 `README.md`、`CONTRIBUTING.md`、`docs/KNOWN_ISSUES.md` 与 `SECURITY.md`。
+        公开可见，请勿粘贴真实公网 IP、管理令牌、数据库密码或玩家数据。
+  - type: dropdown
+    id: topic
+    attributes:
+      label: "咨询主题 / Topic"
+      options:
+        - 编译构建与 .NET 10 / Rust 环境
+        - 本地运行与启动参数
+        - MariaDB 切换与 DbMigrate 数据迁移
+        - Rust PartyRelay Sidecar 接入
+        - 架构分层与二次开发
+        - 其他
+    validations:
+      required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: "具体问题 / Your question"
+      placeholder: "请描述你正在尝试做什么、卡在哪一步，以及已阅读或尝试过的内容。"
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: "环境与命令 / Environment and commands"
+      placeholder: "操作系统、.NET SDK / Rust / MariaDB 版本，以及脱敏后的执行命令与输出。"

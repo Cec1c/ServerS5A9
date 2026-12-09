@@ -1,0 +1,257 @@
+{
+  "Version": 1,
+  "RankThresholds": [
+    2500,
+    5000,
+    7500,
+    10000,
+    12500,
+    14500
+  ],
+  "RankNames": [
+    "探索",
+    "开拓",
+    "无畏",
+    "征服",
+    "战绝",
+    "英杰",
+    "武炼"
+  ],
+  "Equipment": {
+    "RarityBase": {
+      "0": 70,
+      "1": 120,
+      "2": 180,
+      "3": 245,
+      "4": 360,
+      "5": 270,
+      "6": 315
+    },
+    "TitleRarityBase": {
+      "0": 60,
+      "1": 110,
+      "2": 180,
+      "3": 280,
+      "4": 400,
+      "5": 280,
+      "6": 350
+    },
+    "LevelMinFactor": 0.4,
+    "LevelCap": 90,
+    "GradeWeight": 0.35,
+    "GradeCap": 100,
+    "SetBonusByPieces": {
+      "2": 60,
+      "3": 140,
+      "5": 280,
+      "6": 320,
+      "9": 420
+    }
+  },
+  "Craft": {
+    "ArmorReinforce": [
+      0,
+      8,
+      16,
+      25,
+      35,
+      46,
+      58,
+      72,
+      88,
+      106,
+      125,
+      155,
+      195,
+      240,
+      290,
+      345
+    ],
+    "ArmorReinforceStepAfter": 60,
+    "WeaponReinforce": [
+      0,
+      12,
+      24,
+      38,
+      54,
+      72,
+      92,
+      115,
+      145,
+      180,
+      220,
+      280,
+      360,
+      455,
+      560,
+      675
+    ],
+    "WeaponReinforceStepAfter": 120,
+    "ArmorAmplify": [
+      0,
+      14,
+      28,
+      44,
+      62,
+      82,
+      104,
+      128,
+      154,
+      182,
+      210,
+      260,
+      320,
+      390,
+      470,
+      560
+    ],
+    "ArmorAmplifyStepAfter": 95,
+    "WeaponAmplify": [
+      0,
+      18,
+      36,
+      56,
+      78,
+      104,
+      132,
+      164,
+      200,
+      240,
+      285,
+      360,
+      450,
+      555,
+      670,
+      800
+    ],
+    "WeaponAmplifyStepAfter": 135,
+    "WeaponForge": [
+      0,
+      20,
+      42,
+      68,
+      98,
+      132,
+      170,
+      215,
+      270
+    ],
+    "WeaponForgeStepAfter": 55
+  },
+  "Enchant": {
+    "RarityBase": {
+      "0": 20,
+      "1": 35,
+      "2": 55,
+      "3": 80,
+      "4": 120,
+      "5": 80,
+      "6": 105
+    },
+    "UpgradeStep": 12,
+    "MaxUpgrade": 5
+  },
+  "Emblem": {
+    "RarityBase": {
+      "0": 15,
+      "1": 25,
+      "2": 40,
+      "3": 60,
+      "4": 80,
+      "5": 60,
+      "6": 80
+    },
+    "PlatinumScore": 115
+  },
+  "Avatar": {
+    "NormalSlot": 45,
+    "AdvancedSlot": 75,
+    "RareSkySlot": 115,
+    "SkinNormal": 75,
+    "SkinRare": 100,
+    "AuraRarityBase": {
+      "0": 60,
+      "1": 90,
+      "2": 120,
+      "3": 150,
+      "4": 150,
+      "5": 150,
+      "6": 150
+    },
+    "WeaponAvatarNormal": 80,
+    "WeaponAvatarRare": 110,
+    "Sky8SetBonus": 240,
+    "Full8SetBonus": 120,
+    "Part5SetBonus": 60
+  },
+  "Pet": {
+    "RarityBase": {
+      "0": 120,
+      "1": 200,
+      "2": 320,
+      "3": 460,
+      "4": 620,
+      "5": 460,
+      "6": 560
+    },
+    "LevelWeight": 3,
+    "LevelCap": 50,
+    "ArtifactRarityBase": {
+      "0": 40,
+      "1": 70,
+      "2": 110,
+      "3": 160,
+      "4": 220,
+      "5": 160,
+      "6": 200
+    }
+  },
+  "Medal": {
+    "RarityBase": {
+      "0": 40,
+      "1": 75,
+      "2": 120,
+      "3": 180,
+      "4": 300,
+      "5": 180,
+      "6": 260
+    },
+    "Reinforce": [
+      0,
+      12,
+      26,
+      42,
+      60,
+      82,
+      108,
+      140,
+      178,
+      220,
+      268,
+      320,
+      380
+    ],
+    "ReinforceStepAfter": 60,
+    "GemRarityBase": {
+      "0": 25,
+      "1": 45,
+      "2": 70,
+      "3": 100,
+      "4": 140,
+      "5": 100,
+      "6": 125
+    }
+  },
+  "CollectBox": {
+    "BeadRarityBase": {
+      "0": 25,
+      "1": 35,
+      "2": 45,
+      "3": 60,
+      "4": 85,
+      "5": 60,
+      "6": 75
+    },
+    "MaxBeadsPerBox": 10
+  }
+}
