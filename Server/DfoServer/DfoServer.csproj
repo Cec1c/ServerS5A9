@@ -22,7 +22,6 @@
     <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.3" />
     <EmbeddedResource Include="GmWeb/recharge.html" LogicalName="DfoServer.GmWeb.%(Filename)%(Extension)" />
     <EmbeddedResource Include="GmWeb/client/*" LogicalName="DfoServer.GmWeb.client.%(Filename)%(Extension)" />
-    <EmbeddedResource Include="GmWeb/gm/*" LogicalName="DfoServer.GmWeb.gm.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Lane4/Xiaoyue/UI/player-stats.html;Lane4/Xiaoyue/UI/player-stats.js" LogicalName="DfoServer.Xiaoyue.%(Filename)%(Extension)" />
     <EmbeddedResource Include="InviteWeb/index.html;InviteWeb/bg.jpg" LogicalName="DfoServer.InviteWeb.%(Filename)%(Extension)" />
     <EmbeddedResource Include="WoodpeckerWeb/*.html;WoodpeckerWeb/*.css;WoodpeckerWeb/*.js" LogicalName="DfoServer.Woodpecker.%(Filename)%(Extension)" />

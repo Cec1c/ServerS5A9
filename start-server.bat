@@ -19,7 +19,7 @@ if "%~1"=="" if exist "DfoLauncher.exe" (
   exit /b 0
 )
 if "%~1"=="" (
-  echo GM web ^(embedded, local only^): http://127.0.0.1:23103/
+  echo GM HTTP API ^(local only; use PurpleMagic for Web UI^): http://127.0.0.1:23103/api/status
   "%SERVER_EXE%" --gm-port 23102 --gm-web-port 23103
   exit /b %ERRORLEVEL%
 )

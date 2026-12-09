@@ -240,27 +240,15 @@ internal static partial class GmWebServerTests
             TestCheck.That(response.StatusCode == HttpStatusCode.BadRequest && data.Commands.Count == previous,
                 "疲劳开关缺当前账号时不回退全局命令");
         }
-        foreach (string path in new[] { "/index.html", "/assets/app.js", "/assets/gm.css", "/assets/missing.js", "/assets/..%2Findex.html" })
-            TestCheck.That((await http.GetAsync(path)).StatusCode == HttpStatusCode.NotFound, "旧静态入口均为404：" + path);
-        foreach (string path in new[] { "/gm/", "/gm/index.html", "/gm/app.js", "/gm/gm-api-adapter.js", "/gm/request-state.js", "/gm/styles.css", "/gm/theme.css" })
-            TestCheck.That((await http.GetAsync(path)).StatusCode == HttpStatusCode.OK, "只读 GM 页面与静态资源可直接打开：" + path);
-        string gmPage = await (await http.GetAsync("/gm/")).Content.ReadAsStringAsync();
-        string gmApp = await (await http.GetAsync("/gm/app.js")).Content.ReadAsStringAsync();
-        TestCheck.That(gmPage.Contains("背包与装备") && gmPage.Contains("角色邮箱") &&
-            gmApp.Contains("全服公告") && gmApp.Contains("发放物品"),
-            "GM 页面内置背包/邮箱入口与全服公告、发放物品表单");
-        TestCheck.That(gmApp.Contains("X-GM-Request") || gmApp.Contains("GmApi.grantItem"),
-            "GM 页面脚本接通写操作适配层");
-        foreach (string path in new[] { "/gm/missing.js", "/gm/../appsettings.json", "/gm/styles.css/extra" })
-            TestCheck.That((await http.GetAsync(path)).StatusCode == HttpStatusCode.NotFound, "GM 静态只允许内嵌白名单文件：" + path);
+        foreach (string path in new[] { "/index.html", "/assets/app.js", "/assets/gm.css", "/assets/missing.js", "/assets/..%2Findex.html",
+            "/gm/", "/gm/index.html", "/gm/app.js", "/gm/gm-api-adapter.js", "/gm/request-state.js", "/gm/styles.css", "/gm/theme.css",
+            "/gm/missing.js", "/gm/../appsettings.json", "/gm/styles.css/extra" })
+            TestCheck.That((await http.GetAsync(path)).StatusCode == HttpStatusCode.NotFound, "已归档旧静态及旧 GM 网页入口均为 404：" + path);
         string[] embeddedPages = ["DfoServer.GmWeb.recharge.html", "DfoServer.GmWeb.client.includeImg.htm",
-            "DfoServer.GmWeb.client.includeImg_bg.png", "DfoServer.GmWeb.client.banner_top.jpg",
-            "DfoServer.GmWeb.gm.index.html", "DfoServer.GmWeb.gm.app.js", "DfoServer.GmWeb.gm.gm-api-adapter.js",
-            "DfoServer.GmWeb.gm.request-state.js", "DfoServer.GmWeb.gm.styles.css", "DfoServer.GmWeb.gm.workbench.css",
-            "DfoServer.GmWeb.gm.polish.css", "DfoServer.GmWeb.gm.theme.css"];
+            "DfoServer.GmWeb.client.includeImg_bg.png", "DfoServer.GmWeb.client.banner_top.jpg"];
         TestCheck.That(typeof(GmWebServer).Assembly.GetManifestResourceNames().Where(name =>
             name.StartsWith("DfoServer.GmWeb.", StringComparison.Ordinal)).Order().SequenceEqual(embeddedPages.Order()),
-            "程序集只包含充值页、客户端宣传页和只读 GM 页面白名单，不恢复旧GM网页资产");
+            "程序集只包含游戏内嵌客户端页面，旧版内嵌 GM 网页资产已剥离归档");
         var status = await http.GetFromJsonAsync<JsonElement>("/api/status");
         TestCheck.That(status.GetProperty("pid").GetInt32() == 1 && status.GetProperty("gmWebPort").GetInt32() == 4, "状态接口返回进程与端口信息");
         int beforeQueries = data.Commands.Count;

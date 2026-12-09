@@ -6,9 +6,9 @@
 
 本仓库以 `2026-12-03` 导出的协作基线（`20261202-fiendwar-world-entry-display`）为起点，并在 `2026-12-08` 至 `2026-12-09` 期间合入了以下工程演进后初始化为公开仓库 `Cec1c/ServerS5A9`：
 
-1. **SQLite / MariaDB 10.11+ 双存储后端**：保留零配置本地 SQLite（`SaveVersion = 225`、`292` 张表），同时新增基于 `MySqlConnector 3.0.0` 与 InnoDB 行级锁并发的 MariaDB 后端（`MariaDbCompatConnection` / `MariaDbSqlTranslator` / `MariaDbDatabaseBootstrap`、`Server/DfoServer/Sqlite/mariadb_schema.sql`）以及 `Tools/DbMigrate/` 无损迁移与三层校验脚本。
-2. **Rust 零 GC 组队 UDP 中转边车**：新增 `Tools/PartyRelaySidecar/`（`dnf95-party-relay`，Rust 2021 + Tokio + socket2），支持 `--party-relay-mode Sidecar` 经 Unix Domain Socket 或本机 HTTP 控制面与主进程协作。
-3. **跨端扩展模块接入**：在 `ServerRuntime.cs` 装配名望与排行（`Game/Fame`、`Resources/Fame`）、一键换装、小悦账号统计与账号排行及每日活跃度（`Lane4/`）、赛丽亚拉新邀请（`Game/Invite`、`InviteWeb/`）及啄木鸟全员反作弊举报（`Game/Woodpecker`、`WoodpeckerWeb/`）。
+1. **Docker + MariaDB 10.11+ 默认主线**：新增多阶段 `Dockerfile`、`docker-compose.yml`、`.env.example`、`docker/entrypoint.sh` 与 `docs/DOCKER_DEPLOYMENT.md`，默认以基于 `MySqlConnector 3.0.0` 与 InnoDB 行级锁并发的 MariaDB 10.11+（`SaveVersion = 225`、`292` 张表）作为主存储后端，并提供 `Tools/DbMigrate/` 供历史 SQLite 存档一次性无损迁入 MariaDB；旧版 SQLite 降级为历史边缘留档，不再维护。
+2. **Rust 零 GC 组队 UDP 中转边车**：新增 `Tools/PartyRelaySidecar/`（`dnf95-party-relay`，Rust 2021 + Tokio + socket2），支持通过 Docker `--profile sidecar` 或 `--party-relay-mode Sidecar` 经 Unix Domain Socket 与主进程协作。
+3. **旧版内嵌 GM 网页剥离归档与生态分工**：将原 `Server/DfoServer/GmWeb/gm/*` 与 `GmWebServer.GmUi.cs` 剥离并归档至 `archive/legacy-gmweb/`（不再编译、不再维护），保留 `/api/*` 管理 HTTP API 供推荐配套工具 [Cec1c/PurpleMagic](https://github.com/Cec1c/PurpleMagic) 对接；保留 `Server/DfoServer/GmWeb/client/*`、`recharge.html` 及名望/活跃度/小悦/拉新/啄木鸟等游戏内嵌客户端页面。
 
 > 历史参考：早期 `2026-12-03` SQLite 单后端导出快照对应的原部署版 `DfoServer.dll` SHA256 为 `0dadab6ce677339c3b56c9afc494d7fad9f1536b569cc7cb1af8f0c55f78de4e`；本仓库在此基础上新增了上述 2026-12-08–09 演进，编译路径、SDK 与新模块均会改变程序集产物。
 

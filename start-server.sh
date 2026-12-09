@@ -15,7 +15,7 @@ esac
 
 # 无参数时默认开启本机 GM 和GM 数据接口（只监听 127.0.0.1）。
 if [[ $# -eq 0 ]]; then
-  echo 'GM web (embedded, local only): http://127.0.0.1:23103/'
+  echo 'GM HTTP API (local only; use PurpleMagic for Web UI): http://127.0.0.1:23103/api/status'
   set -- --gm-port 23102 --gm-web-port 23103
 fi
 
