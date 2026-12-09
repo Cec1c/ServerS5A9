@@ -15,7 +15,8 @@ internal sealed partial class GmWebData
         {
             dashboard = true, accounts = true, characters = true, mail = true, inventory = true,
             progression = true, contracts = telemetry is not null && characterRepository is not null && accountOwners is not null,
-            quotas = telemetry is not null, broadcast = noticeSender is not null, catalog = items is not null, idempotency = true
+            quotas = telemetry is not null, broadcast = noticeSender is not null, catalog = items is not null, idempotency = true,
+            banMutate = banGuard is not null, expectedCharacterId = true, questCatalog = questCatalog?.HasQuestCatalog == true
         }
     };
 
@@ -42,4 +43,7 @@ internal sealed partial class GmWebData
 
     public object AdminAccounts(string? query, bool? disabled, int page, int pageSize) => adminQueries.Value.Accounts(query, disabled, page, pageSize);
     public object AdminCharacters(string? query, string? accountId, int page, int pageSize) => adminQueries.Value.Characters(query, accountId, page, pageSize);
+
+    public object AdminQuests(string? query, string? category, int page, int pageSize) => questCatalog?.GlobalQuests(query, category, page, pageSize)
+        ?? new { items = Array.Empty<object>(), total = 0, page, pageSize, catalogAvailable = false };
 }

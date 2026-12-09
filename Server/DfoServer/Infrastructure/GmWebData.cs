@@ -25,7 +25,7 @@ internal sealed partial class GmWebData(ServerOptions options, DateTimeOffset st
     RaidStartConfiguration? raidStartConfiguration = null, GmAppearanceManagement? appearanceManagement = null,
     RuntimeBanGuard? banGuard = null, GmTelemetryStore? telemetry = null, GmNoticeSender? noticeSender = null,
     CharacterRepository? characterRepository = null, AccountOwners? accountOwners = null,
-    string pvfChecksum = "", Network.Relay.IPartyRelay? partyRelay = null) : IGmWebData
+    string pvfChecksum = "", Network.Relay.IPartyRelay? partyRelay = null, DevelopmentCatalog? questCatalog = null) : IGmWebData
 {
     public GmAudit Audit => audit;
 
@@ -189,8 +189,13 @@ internal sealed partial class GmWebData(ServerOptions options, DateTimeOffset st
     }
 
     public string DeliverGoldMail(string account, string name, uint gold, string text)
+        => DeliverGoldMail(account, name, gold, text, null);
+
+    public string DeliverGoldMail(string account, string name, uint gold, string text, int? expectedCharacterId)
     {
         var recipient = mailbox.FindRecipient(name);
+        if (expectedCharacterId.HasValue && (recipient?.Id != expectedCharacterId || recipient?.Account != account))
+            return "ERR " + Game.Characters.ExpectedCharacter.Mismatch;
         if (recipient is null || recipient.Account != account)
             return "ERR 角色不存在或不属于该账号";
         // 与寄送、领取一致：邮件金币不得超过收件人等级的携带上限；领取时还要求背包金币加上它不超过上限，否则邮件保留不被领取。
@@ -199,19 +204,31 @@ internal sealed partial class GmWebData(ServerOptions options, DateTimeOffset st
             return "ERR 超过 Lv" + recipient.Level + " 的金币携带上限 " + limit;
         long created = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         var result = mailbox.Deliver(new("gm:" + Guid.NewGuid().ToString("N"), recipient, "开发GM", text, gold, ImmutableArray<Game.Inventory.Models.InventoryItem>.Empty,
-            created, created + 15 * 86400));
+            created, created + 15 * 86400) { ExpectedCharacterId = expectedCharacterId });
+        if (result.Error == MailboxError.CharacterIdMismatch) return "ERR " + Game.Characters.ExpectedCharacter.Mismatch;
         return result.Accepted
-            ? "OK " + JsonSerializer.Serialize(new { target = "mail", name = recipient.Name, mail = result.MailId, gold })
+            ? "OK " + JsonSerializer.Serialize(new { target = "mail", name = recipient.Name, characterId = recipient.Id, mail = result.MailId, gold })
             : "ERR 无法发放金币邮件：" + result.Error;
     }
 
     public object ReadSecurityBans() => banGuard?.Describe()
-        ?? new { updatedAtUtc = 0L, accounts = Array.Empty<object>(), ips = Array.Empty<object>(), cidrs = Array.Empty<object>() };
+        ?? new { revision = 0L, updatedAtUtc = 0L, accounts = Array.Empty<object>(), ips = Array.Empty<object>(), cidrs = Array.Empty<object>() };
 
-    public object SyncSecurityBans(RuntimeBanSyncPayload payload)
+    public object MutateSecurityBan(RuntimeBanMutation change)
+    {
+        var result = (banGuard ?? throw new InvalidOperationException("封禁守卫尚未装配")).Mutate(change);
+        // Mutate has released the guard lock before disconnecting an online owner.
+        bool kicked = change.Kind == "account" && result.Active && online.Disconnect(result.Target);
+        var snap = result.Snapshot;
+        return new { revision = snap.Revision, kind = change.Kind, target = result.Target, action = change.Action,
+            changed = result.Changed, active = result.Active, kicked, kickedAccounts = kicked ? new[] { result.Target } : Array.Empty<string>(),
+            updatedAtUtc = snap.UpdatedAtUtc, accountBans = snap.Accounts.Count, ipBans = snap.Ips.Count, cidrBans = snap.Cidrs.Count };
+    }
+
+    public object SyncSecurityBans(RuntimeBanSyncPayload payload, long? expectedRevision = null, bool preserveOmitted = false)
     {
         if (banGuard is null) throw new InvalidOperationException("封禁守卫尚未装配");
-        var snap = banGuard.Replace(payload);
+        var snap = banGuard.Replace(payload, expectedRevision, preserveOmitted);
         var kicked = new List<string>();
         long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         foreach (var entry in snap.Accounts.Values)
@@ -221,6 +238,7 @@ internal sealed partial class GmWebData(ServerOptions options, DateTimeOffset st
         }
         return new
         {
+            revision = snap.Revision,
             updatedAtUtc = snap.UpdatedAtUtc,
             accountBans = snap.Accounts.Count,
             ipBans = snap.Ips.Count,

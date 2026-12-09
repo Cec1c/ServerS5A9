@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Net.Sockets;
 using System.Text.Json;
 using DfoServer.Application;
+using DfoServer.Development;
 using DfoServer.Game.Accounts;
 using DfoServer.Game.Auth;
 using DfoServer.Game.Mailbox;
@@ -26,6 +27,8 @@ internal static partial class AdminApiTests
     {
         int before = TestCheck.Count;
         Options();
+        BanPersistence();
+        LoadedQuestCatalog();
         await IdempotencyAsync();
         await HttpAsync(StorageProvider.Sqlite, null);
         await RegistrationTests.RunCoreAsync(autoRegister: false);
@@ -83,29 +86,32 @@ internal static partial class AdminApiTests
             That(auth.VerifyOrCreateLogin("closed_user", digest, IPAddress.Loopback, "test", TimeSpan.FromMinutes(1)).Failure == AuthenticationFailure.InvalidCredentials &&
                 credentials.Find("closed_user") is null && Scalar("SELECT COUNT(*) FROM accounts") == 3, "Off rejects unknown game login without inserting a row");
             That(auth.VerifyOrCreateLogin("alpha", digest, IPAddress.Loopback, "test", TimeSpan.FromMinutes(1)).Succeeded, "Off preserves existing login");
-            using (var db = database.Open())
-            using (var cmd = db.CreateCommand())
-            {
-                cmd.CommandText = """
-                    INSERT INTO characters(id,account,slot,name,town,area,x,y,direction) VALUES
-                    (101,'alpha',0,'HeroOne',1,0,0,0,0),(102,'alpha',1,'HeroTwo',1,0,0,0,0),(103,'alpha_two',0,'Alt',1,0,0,0,0)
-                    """;
-                cmd.ExecuteNonQuery();
-            }
             var telemetry = new GmTelemetryStore(path);
-            telemetry.RecordLogin("alpha", "127.0.0.1", 1, true, "");
-            telemetry.RecordLogin("alpha", "127.0.0.1", 1, true, "");
-            telemetry.RecordLogin("beta", "127.0.0.1", 1, false, "disabled");
-            using (var db = database.Open())
-            using (var cmd = db.CreateCommand())
+            void SeedCharacters()
             {
-                cmd.CommandText = "INSERT INTO gm_login_history(account,client_ip,succeeded,created_at_utc) VALUES('alpha_two','127.0.0.1',1,$old)";
-                cmd.Parameters.AddWithValue("$old", DateTimeOffset.UtcNow.AddHours(-25).ToUnixTimeSeconds());
-                cmd.ExecuteNonQuery();
-                cmd.Parameters.Clear();
-                cmd.CommandText = "INSERT INTO gm_dungeon_clear_history(character_id,account,character_name,dungeon_id,cleared_at_utc) VALUES(101,'alpha','HeroOne',1,$now)";
-                cmd.Parameters.AddWithValue("$now", DateTimeOffset.UtcNow.ToUnixTimeSeconds());
-                cmd.ExecuteNonQuery();
+                using (var db = database.Open())
+                using (var cmd = db.CreateCommand())
+                {
+                    cmd.CommandText = """
+                        INSERT INTO characters(id,account,slot,name,town,area,x,y,direction) VALUES
+                        (101,'alpha',0,'HeroOne',1,0,0,0,0),(102,'alpha',1,'HeroTwo',1,0,0,0,0),(103,'alpha_two',0,'Alt',1,0,0,0,0)
+                        """;
+                    cmd.ExecuteNonQuery();
+                }
+                telemetry.RecordLogin("alpha", "127.0.0.1", 1, true, "");
+                telemetry.RecordLogin("alpha", "127.0.0.1", 1, true, "");
+                telemetry.RecordLogin("beta", "127.0.0.1", 1, false, "disabled");
+                using (var db = database.Open())
+                using (var cmd = db.CreateCommand())
+                {
+                    cmd.CommandText = "INSERT INTO gm_login_history(account,client_ip,succeeded,created_at_utc) VALUES('alpha_two','127.0.0.1',1,$old)";
+                    cmd.Parameters.AddWithValue("$old", DateTimeOffset.UtcNow.AddHours(-25).ToUnixTimeSeconds());
+                    cmd.ExecuteNonQuery();
+                    cmd.Parameters.Clear();
+                    cmd.CommandText = "INSERT INTO gm_dungeon_clear_history(character_id,account,character_name,dungeon_id,cleared_at_utc) VALUES(101,'alpha','HeroOne',1,$now)";
+                    cmd.Parameters.AddWithValue("$now", DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+                    cmd.ExecuteNonQuery();
+                }
             }
             int port;
             using (var listener = new TcpListener(IPAddress.Loopback, 0)) { listener.Start(); port = ((IPEndPoint)listener.LocalEndpoint).Port; }
@@ -113,11 +119,11 @@ internal static partial class AdminApiTests
             var repository = new CharacterRepository(path);
             var owners = new AccountOwners();
             var limits = new GoldLimitCatalog("[gold limit from level]\n0 1000000 1 1000000\n[/gold limit from level]");
-            // Gold-only deliveries do not consult item or epic-piece catalogs.
-            var mailbox = new MailboxService(repository, null!, limits, null!);
+            var items = IdentityItems();
+            var mailbox = new MailboxService(repository, items, limits, new EpicPieceCatalog("[piece list]\n999 998\n[/piece list]"));
             var data = new GmWebData(options, DateTimeOffset.UtcNow.AddMinutes(-1), new OnlineSessionDirectory(), new GmAccountDirectory(path),
-                _ => "ERR fixture has no developer commands", mailbox, limits, null, new GmAudit(Path.Combine(directory, "audit.jsonl")),
-                accountManagement: new GmAccountManagement(credentials, owners), telemetry: telemetry, characterRepository: repository, accountOwners: owners);
+                line => DevelopmentGm.Answer(line, "alpha", repository, owners, _ => null, mailbox, items), mailbox, limits, null, new GmAudit(Path.Combine(directory, "audit.jsonl")),
+                banGuard: new RuntimeBanGuard(), accountManagement: new GmAccountManagement(credentials, owners), telemetry: telemetry, characterRepository: repository, accountOwners: owners);
             // Capture the selected backend before Kestrel starts its request execution contexts.
             _ = data.AdminAccounts(null, null, 1, 20);
             var builder = WebApplication.CreateSlimBuilder();
@@ -129,11 +135,17 @@ internal static partial class AdminApiTests
             try
             {
                 using var http = new HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{port}"), Timeout = TimeSpan.FromSeconds(10) };
+                That(Scalar("SELECT COUNT(*) FROM characters") == 0, "quest HTTP test starts with no characters");
+                await QuestsAsync(http);
+                SeedCharacters();
                 var meta = await http.GetFromJsonAsync<JsonElement>("/api/admin/v1/meta");
                 That(meta.GetProperty("contractVersion").GetString() == "s5a9-admin-v1" && meta.GetProperty("gameLine").GetString() == "s5a9" &&
                     meta.GetProperty("maxLevel").GetInt32() == 95 && meta.GetProperty("storageProvider").GetString() == provider.ToString() &&
                     meta.GetProperty("partyRelayMode").GetString() == "InProcess" && !meta.GetProperty("autoRegister").GetBoolean() &&
-                    meta.GetProperty("pvfChecksum").GetString() == "" && meta.GetProperty("capabilities").GetProperty("idempotency").GetBoolean(), "meta exposes configured contract without PVF");
+                    meta.GetProperty("pvfChecksum").GetString() == "" && meta.GetProperty("capabilities").GetProperty("idempotency").GetBoolean() &&
+                    !meta.GetProperty("capabilities").GetProperty("questCatalog").GetBoolean() &&
+                    meta.GetProperty("capabilities").GetProperty("expectedCharacterId").GetBoolean() &&
+                    meta.GetProperty("capabilities").GetProperty("banMutate").GetBoolean(), "meta exposes configured contract without PVF");
                 var dashboard = await http.GetFromJsonAsync<JsonElement>("/api/admin/v1/dashboard");
                 var activity = dashboard.GetProperty("recent24Hours");
                 That(dashboard.GetProperty("totalAccounts").GetInt64() == 3 && dashboard.GetProperty("totalCharacters").GetInt64() == 3 &&
@@ -161,6 +173,8 @@ internal static partial class AdminApiTests
                 using var oldAccounts = await http.GetAsync("/api/accounts");
                 That((await oldAccounts.Content.ReadFromJsonAsync<JsonElement>()).ValueKind == JsonValueKind.Array, "legacy account route remains an array");
                 await MailAsync(http, database);
+                await BansAsync(http);
+                await IdentitiesAsync(http, database, repository, owners, mailbox);
                 That(new AuthenticationService(credentials).VerifyOrCreateLogin("default_on", digest, IPAddress.Loopback, "test", TimeSpan.FromMinutes(1)).Succeeded &&
                     credentials.Find("default_on") is not null, "default authentication still creates unknown accounts");
             }

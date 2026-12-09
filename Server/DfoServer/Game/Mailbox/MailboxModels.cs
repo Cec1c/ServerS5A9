@@ -13,7 +13,7 @@ internal enum MailboxError
     None, InvalidRequest, InvalidState, Empty, RecipientMissing, SelfSend, InsufficientGold,
     RecipientGoldLimit, DailyGoldLimit, InvalidAttachment, NotTradable, AccountBound,
     LimitedPeriod, ExpiredItem, LockedItem, MailMissing, InventoryFull, GoldCarryLimit,
-    UnclaimedAssets, StorageFull
+    UnclaimedAssets, StorageFull, CharacterIdMismatch
 }
 
 internal sealed record MailboxRecipient(ushort Id, string Account, string Name, byte Job, byte GrowType, byte Level);
@@ -50,6 +50,7 @@ internal readonly record struct MailboxClaimChange(uint MailId, uint ClaimId, Ma
 internal sealed record MailboxDelivery(string Key, MailboxRecipient Recipient, string SenderName, string Text, uint Gold,
     ImmutableArray<InventoryItem> Items, long Created, long? Expires = null)
 {
+    public int? ExpectedCharacterId { get; init; }
     // ARAD代币券领取共用邮件金额字段，每封只能表示一种金额；普通附件及金币保持原组合。
     public IEnumerable<MailboxDelivery> NativeMessages()
     {
@@ -74,6 +75,8 @@ internal sealed record MailboxDelivery(string Key, MailboxRecipient Recipient, s
         }
     }
 }
+
+internal sealed record MailboxBatchResult(MailboxError Error, ImmutableArray<uint> MailIds);
 
 internal sealed record MailboxReceipt(Character Character, long Generation, long SelectionEpoch)
 {

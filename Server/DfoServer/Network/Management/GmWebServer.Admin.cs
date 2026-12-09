@@ -1,3 +1,4 @@
+using DfoServer.Development;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 
@@ -9,6 +10,10 @@ internal static partial class GmWebServer
     {
         app.MapGet("/api/admin/v1/meta", () => Results.Json(data.AdminMeta()));
         app.MapGet("/api/admin/v1/dashboard", () => Results.Json(data.AdminDashboard()));
+        app.MapGet("/api/admin/v1/quests", (string? q, string? category, int? page, int? pageSize) =>
+            InvalidAdminPage(q, null, page, pageSize) is { } error ? Bad(error) :
+                category is { Length: > 0 } && category != "*" && !DevelopmentGm.QuestCategories.Any(row => row.Key == category) ? Bad("任务分类无效") :
+                Results.Json(data.AdminQuests(q, category, page ?? 1, pageSize ?? 50)));
         app.MapGet("/api/admin/v1/accounts", (string? q, bool? disabled, int? page, int? pageSize) =>
             InvalidAdminPage(q, null, page, pageSize) is { } error ? Bad(error) :
                 Results.Json(data.AdminAccounts(q, disabled, page ?? 1, pageSize ?? 20)));

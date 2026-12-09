@@ -53,6 +53,8 @@ internal static partial class DevelopmentGm
         try
         {
             request.Validate();
+            if (request.ExpectedCharacterId.HasValue)
+                _ = Target(find(request.Account), owners, repository, request, false, (_, character) => character.Id);
             if (request.Action == DevelopmentAction.AccountSupport)
                 return AccountSupport(repository, owners, find(request.Account), request, debugSettings);
             if (request.Action == DevelopmentAction.Adventure) return Adventure(repository, owners, find, request);

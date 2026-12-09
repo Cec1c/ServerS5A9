@@ -1,6 +1,6 @@
 # S5A9 JSON 管理契约 v1
 
-接口挂在 `--gm-web-port` 的现有管理边界中；默认关闭。远端请求使用 `X-GM-Token`，写请求还需 `X-GM-Request: 1` 和原有业务 `confirm: true`。本机来源沿用免令牌规则；Host、监听端口和 Origin 校验保持不变。所有旧 `/api/*` 路由及响应结构保留。
+接口挂在 `--gm-web-port` 的现有管理边界中；默认关闭。远端请求使用 `X-GM-Token`，写请求还需 `X-GM-Request: 1` 和业务确认字段 `confirm: true`。本机来源沿用免令牌规则；Host、监听端口和 Origin 校验保持不变。所有旧 `/api/*` 路由及响应结构保留。
 
 ## 元数据
 
@@ -26,7 +26,10 @@
     "quotas": true,
     "broadcast": true,
     "catalog": true,
-    "idempotency": true
+    "idempotency": true,
+    "banMutate": true,
+    "expectedCharacterId": true,
+    "questCatalog": true
   }
 }
 ```
@@ -98,6 +101,91 @@ S5A9 的账号主键是字符串登录名，`accountId` 与 `username` 相同；
 }
 ```
 
+## 运行态封禁
+
+版本化管理客户端复用 `GET /api/security/bans` 读取规范快照：
+
+```json
+{"ok":true,"data":{"revision":0,"updatedAtUtc":0,"accounts":[],"ips":[],"cidrs":[]}}
+```
+
+三类规则条目均为 `{target, reason, expiresAtUtc}`；读取时 `expiresAtUtc` 为 Unix 秒或 null，仅返回当前有效规则。`revision` 是名单的版本，新空守卫从 0 开始，每次接受写入在守卫锁内加 1（含相同内容写入）；CAS 拒绝及时间自然流逝导致过期不递增。快照文件保存版本，旧格式非空名单加载为 1、空名单为 0；沿用原有尽力持久化策略，写盘失败仍实时生效，跨重启的版本连续性取决于保存成功。
+
+`POST /api/admin/v1/security/bans/mutate`：
+
+```json
+{
+  "kind":"account",
+  "target":"alpha",
+  "action":"ban",
+  "reason":"operator reason",
+  "expiresAtUtc":"2027-01-01T00:00:00Z",
+  "expectedRevision":0,
+  "confirm":true
+}
+```
+
+- `kind` 为 `account|ip|cidr`，`action` 为 `ban|unban`；两者区分大小写。必须 `confirm: true`。
+- `target` 必填，最长 160 字符，不含控制字符。账号去首尾空白并转小写；IP 规范化（IPv4 映射地址转 IPv4）；CIDR 为 IPv4 `/8..32`，规范化为网络地址/前缀，等价 CIDR 对应同一目标。不允许封禁回环地址或 127/8 网段。
+- `reason` 可省略，默认空字符串，最长 1000 字符且不含控制字符；`expiresAtUtc` 可省略或 null，表示永久；字符串格式为 `yyyy-MM-ddTHH:mm:ssZ` 或带 `±HH:mm` 偏移。不支持小数秒。过去时间生成不生效规则。解封忽略 reason/expiry 的业务值，但仍校验格式。
+- `expectedRevision` 为可选非负 int64。传入时在同一锁内 CAS；冲突返回 `409 {"ok":false,"code":"ban_revision_conflict","error":"封禁版本已变化，请重新读取","currentRevision":<执行时最新版本>}`，不改名单。省略时单目标原子修改，可并发修改不同目标而不丢更新；同时提交同一版本的 CAS 只允许一次写入成功。
+- 只修改指定目标，其余账号、IP、CIDR 完全保留。生效账号封禁在释放守卫锁后踢线。成功结构如下，计数包含已保存但过期的规则；`active` 指本目标规则在操作时是否生效，解封为 false，不代表该账号不受其他 IP/CIDR 规则限制。
+
+```json
+{"ok":true,"data":{"revision":1,"kind":"account","target":"alpha","action":"ban","changed":true,"active":true,"kicked":false,"kickedAccounts":[],"updatedAtUtc":1800000000,"accountBans":1,"ipBans":0,"cidrBans":0}}
+```
+
+旧 `POST /api/security/bans/sync` 保留 `accounts/ips/cidrs/confirm`，新增可选 `expectedRevision` 与 `preserveOmitted`（默认 false），同样返回冲突码，成功 `data` 增加 revision，保留 updatedAtUtc、accountBans、ipBans、cidrBans、kickedAccounts。
+
+| sync 调用 | 省略或 null 的分类 | 显式 `[]` 的分类 |
+| --- | --- | --- |
+| preserveOmitted 未传或 false（无论是否提供 expectedRevision） | 清空，保持原全量替换行为 | 清空 |
+| preserveOmitted=true（可与 CAS 同时使用） | 保留锁内当前分类 | 清空 |
+
+Provider 单条操作使用 mutate，不用 GET 后拼接全量名单。若冲突后重新读取并修改请求，须使用新的 Idempotency-Key；用旧 Key 重试会重放原冲突响应。
+
+## 固定角色身份发放
+
+以下请求体均新增可选正 int32 `expectedCharacterId`（1..2147483647），省略时兼容原调用：
+
+| 路由 | 成功 data 的原字段（另新增 characterId） |
+| --- | --- |
+| `POST /api/mail/item` | target=mail、name、mail、attachments |
+| `POST /api/mail/set` | target=mail、name、set、mails、pieces、partial、error |
+| `POST /api/mail/gold` | target=mail、name、mail、gold |
+| `POST /api/direct/item` | target=inventory、name、rev、item、itemName、count 及装备选项 |
+| `POST /api/direct/set` | target=inventory、name、rev、set、items |
+
+例如金币邮件：
+
+```json
+{"account":"alpha","name":"HeroOne","gold":100,"text":"gift","confirm":true,"expectedCharacterId":101}
+```
+
+```json
+{"ok":true,"data":{"target":"mail","name":"HeroOne","characterId":101,"mail":123,"gold":100}}
+```
+
+ID 必须与最终按账号/名字解析的角色相同。名称缺失、同账号名称交换、删除重建或收件人归属不符均返回：
+
+```json
+{"ok":false,"code":"character_identity_mismatch","error":"角色身份已变更，请重新预览确认"}
+```
+
+状态码为 **409**，该发放请求不产生邮件、道具或金币。直发在 AccountOwners 锁内最终规划前核对，继续走原库存 revision 校验、在线快照同步和 returnFirst 流程；邮件在投递事务中复核 ID/账号/名字，MariaDB 对收件人行持锁至事务结束。传固定 ID 的套装邮件即使拆成两封也在一个事务内提交或回滚；不传固定 ID 的旧套装请求保留 partial 回执，整个批次固定同一收件人。所有成功回执的 `characterId` 是实际生效的角色 ID。
+
+Provider 必须从预览阶段保存 ID 并随写请求发送，409 后重新读取和确认目标。正 ID 并不绕过账号、在线状态、物品、金币上限或既有确认校验。
+
+## 全局任务词典
+
+`GET /api/admin/v1/quests?q=&category=&page=1&pageSize=50` 不要求角色或账号。直接搜索已装载的 PVF 任务声明，按 minLevel、id 升序；q 去首尾空白后匹配精确十进制任务 ID 或不区分大小写的名称子串。未声明名称时显示“任务 ID”。此目录不包含角色完成状态或可接取资格。
+
+```json
+{"items":[{"id":10,"name":"Example Quest","grade":"epic","category":"main","minLevel":1}],"total":1,"page":1,"pageSize":50,"catalogAvailable":true}
+```
+
+category 省略、空串或 `*` 表示全部；其余只允许 `main|side|normal|daily|repeat|achievement|title|other` 中的现有分类键。分页与搜索合法性同 accounts/characters，默认 pageSize 为 50，最大 100，越过末页为空。无任务目录时返回 200 和 `{items:[],total:0,page,pageSize,catalogAvailable:false}`。`questCatalog` 表示已装载任务目录，与响应的 catalogAvailable 一致。`banMutate` 按封禁守卫装配状态返回；`expectedCharacterId=true` 表示上述五个入口支持身份保护。
+
 ## 管理写请求重试
 
 现有管理 POST、PUT、PATCH、DELETE 支持可选 `Idempotency-Key`，无需迁移写路由。未传头时保持原执行行为。Key 必须为 1–128 个可打印 ASCII 字符，且只能传一个头值。
@@ -119,4 +207,4 @@ S5A9 的账号主键是字符串登录名，`accountId` 与 `username` 相同；
 dotnet ./Server/DfoServer/bin/Release/net10.0/DfoServer.dll --selftest-admin
 ```
 
-该入口不需要 PVF，执行真实 SQLite HTTP/存储、HTTPS 注册，以及并发/失败路径测试。CI 还提供独立的 MariaDB 10.11 服务并通过 `S5A9_ADMIN_TEST_MARIADB` 运行同组 HTTP、分页、统计和邮件测试。手工设置该变量时必须使用空的 `s5a9_admin_test_*` 测试数据库；测试会建表并写入合成数据，不清空或删除数据库。
+该入口不需要 PVF，执行真实 SQLite HTTP/存储、HTTPS 注册，以及并发/失败路径测试。CI 还提供独立的 MariaDB 10.11 服务并通过 `S5A9_ADMIN_TEST_MARIADB` 运行同组 HTTP、分页、统计、封禁 CAS、固定 ID 失败路径与邮件事务测试。合成任务词典与最终 owner 库存边界也接入此入口；实际 PVF 下的发放仍由资源自测覆盖。手工设置该变量时必须使用空的 `s5a9_admin_test_*` 测试数据库；测试会建表并写入合成数据，不清空或删除数据库。

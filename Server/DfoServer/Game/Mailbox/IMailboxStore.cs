@@ -18,4 +18,5 @@ internal interface IMailboxStore
     /// <summary>GM 强制删除：无视未领取资产/过期，直接 state=0 并按到期路径销毁附件。</summary>
     MailboxResult ForceDeleteMails(AccountOwners.Lease owner, ushort characterId, ImmutableArray<uint> ids, long now);
     MailboxResult DeliverMail(MailboxDelivery delivery);
+    MailboxBatchResult DeliverMailBatch(ImmutableArray<MailboxDelivery> deliveries) => throw new NotSupportedException("原子批量邮件尚未装配");
 }

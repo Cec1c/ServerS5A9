@@ -1276,7 +1276,7 @@ internal static class ServerRuntime
                 new GmProgressManagement(repository, owners, pvpRatingCatalog),
                 new GmSocialManagement(repository, repository, owners, guildNpcCatalog, marriageCatalog, itemResources.Items, guildManagement.Publish),
                 raidStartConfiguration, new GmAppearanceManagement(repository, owners, itemResources.Items, itemResources.Skins, itemResources.GoldLimits, itemResources.EpicPieces),
-                banGuard, telemetryStore, noticeSender, repository, owners, adminPvfChecksum, partyRelay), stop, capture, options,
+                banGuard, telemetryStore, noticeSender, repository, owners, adminPvfChecksum, partyRelay, developmentCatalog), stop, capture, options,
                 available => { rechargeWebAvailable = available; webReady.TrySetResult(); },
                 error => log.Write("client_web_failed", new { Address = options.ListenAddress, Port = options.RechargeWebPort,
                     Reason = error.GetType().Name, error.Message, Continuing = "Game listeners remain enabled" }),

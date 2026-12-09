@@ -28,13 +28,13 @@ internal sealed partial class GameSession
         return action(owner, DevelopmentTarget(name, true));
     });
 
-    public T WithDevelopmentOwner<T>(string name, bool refuseSelected, Func<AccountOwners.Lease, Character, T> action) =>
-        owner.Execute(() => action(owner, DevelopmentTarget(name, refuseSelected)));
+    public T WithDevelopmentOwner<T>(string name, bool refuseSelected, Func<AccountOwners.Lease, Character, T> action, long? expectedCharacterId = null) =>
+        owner.Execute(() => action(owner, DevelopmentTarget(name, refuseSelected, expectedCharacterId)));
 
     // 背包与钱包写入：规划在锁内基于最新快照，Repository 复验 revision 后原子提交；成功后同步在线快照。
-    public Character CommitDevelopmentInventory(string name, bool refuseSelected, Func<Character, InventoryResult> plan, string rejected) => owner.Execute(() =>
+    public Character CommitDevelopmentInventory(string name, bool refuseSelected, Func<Character, InventoryResult> plan, string rejected, long? expectedCharacterId = null) => owner.Execute(() =>
     {
-        var current = DevelopmentTarget(name, refuseSelected);
+        var current = DevelopmentTarget(name, refuseSelected, expectedCharacterId);
         bool selected = Selected?.Id == current.Id;
         var result = plan(current);
         if (!result.Accepted)
@@ -105,15 +105,19 @@ internal sealed partial class GameSession
         return after;
     });
 
-    Character DevelopmentTarget(string name, bool refuseSelected)
+    Character DevelopmentTarget(string name, bool refuseSelected, long? expectedCharacterId = null)
     {
         if (Selected is { } selected && string.Equals(selected.Name, name, StringComparison.OrdinalIgnoreCase))
         {
+            ExpectedCharacter.Require(expectedCharacterId, selected.Id);
             if (refuseSelected)
                 throw new InvalidOperationException("角色正在游戏中，客户端背包或邮箱不会即时刷新；请先回到选角再执行");
             return selected;
         }
-        return repository.LoadCharacter(owner, repository.ListRoster(owner).SingleOrDefault(row =>
-            string.Equals(row.Name, name, StringComparison.OrdinalIgnoreCase))?.Slot ?? throw new InvalidDataException("角色不存在"));
+        var entry = repository.ListRoster(owner).SingleOrDefault(row => string.Equals(row.Name, name, StringComparison.OrdinalIgnoreCase));
+        ExpectedCharacter.Require(expectedCharacterId, entry?.Id);
+        var character = repository.LoadCharacter(owner, entry?.Slot ?? throw new InvalidDataException("角色不存在"));
+        ExpectedCharacter.Require(expectedCharacterId, character.Id);
+        return character;
     }
 }
