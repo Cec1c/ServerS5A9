@@ -81,3 +81,23 @@ jobs:
             Tools/DbMigrate/generate_mariadb_schema.py \
             Tools/DbMigrate/migrate_sqlite_to_mariadb.py \
             scripts/check_public_hygiene.py
+
+  docker-build:
+    name: Docker Compose & Multi-Stage Image Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate Docker Compose manifests
+        run: |
+          docker compose --env-file .env.example config --quiet
+          docker compose --env-file .env.example --profile sidecar config --quiet
+
+      - name: Build multi-stage runtime image
+        run: docker build -t servers5a9:ci .
+
+      - name: Smoke-test container entrypoints
+        run: |
+          docker run --rm servers5a9:ci --help
+          docker run --rm --entrypoint /usr/local/bin/dnf95-party-relay servers5a9:ci --help

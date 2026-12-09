@@ -17,8 +17,9 @@
 | `dotnet build ServerS5A9.slnx -c Release` | | |
 | `dotnet run --project Tools/ArchitectureCheck/ArchitectureCheck.csproj -c Release --no-build` | | |
 | `cargo test --manifest-path Tools/PartyRelaySidecar/Cargo.toml --locked` | | |
+| `docker compose --env-file .env.example config --quiet` / `docker build` | | |
 | `python scripts/check_public_hygiene.py` | | |
-| 专项回归 / `--selftest-core` / `--selftest-tcp` | | |
+| 专项回归 / `--selftest-tcp` | | |
 
 ## 提交前自检 / Checklist
 

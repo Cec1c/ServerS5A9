@@ -13,10 +13,11 @@ body:
     attributes:
       label: "咨询主题 / Topic"
       options:
+        - Docker Compose 与 MariaDB 部署
         - 编译构建与 .NET 10 / Rust 环境
-        - 本地运行与启动参数
-        - MariaDB 切换与 DbMigrate 数据迁移
         - Rust PartyRelay Sidecar 接入
+        - PurpleMagic 管理 API 对接与安全配置
+        - 历史 SQLite 迁入 MariaDB（DbMigrate）
         - 架构分层与二次开发
         - 其他
     validations:

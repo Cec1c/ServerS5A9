@@ -1,0 +1,113 @@
+services:
+  mariadb:
+    image: mariadb:10.11
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: ${MARIADB_DATABASE:-dnf95}
+      MARIADB_USER: ${MARIADB_USER:-dnf95}
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:?set MARIADB_PASSWORD in .env}
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?set MARIADB_ROOT_PASSWORD in .env}
+      TZ: ${TZ:-Asia/Shanghai}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_bin
+      - --transaction-isolation=READ-COMMITTED
+      - --innodb-lock-wait-timeout=10
+      - --max-connections=300
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - servers5a9-net
+
+  # Optional high-concurrency zero-GC Rust UDP PartyRelay sidecar.
+  # Enable with: docker compose --profile sidecar up -d
+  # and set S5A9_PARTY_RELAY_MODE=Sidecar and S5A9_PARTY_RELAY_BASE_PORT=30200 in .env.
+  party-relay:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    profiles: ["sidecar"]
+    restart: unless-stopped
+    environment:
+      S5A9_CONTAINER_ROLE: party-relay
+      S5A9_SERVER_IP: ${S5A9_SERVER_IP:-127.0.0.1}
+      S5A9_PUBLIC_ADDRESS: ${S5A9_PUBLIC_ADDRESS:-}
+      S5A9_PARTY_RELAY_BIND_IP: 0.0.0.0
+      S5A9_PARTY_RELAY_BASE_PORT: ${S5A9_SIDECAR_BASE_PORT:-30200}
+      S5A9_PARTY_RELAY_POOL: ${S5A9_SIDECAR_POOL:-128}
+      S5A9_PARTY_RELAY_REBIND_TIMEOUT: ${S5A9_PARTY_RELAY_REBIND_TIMEOUT:-60}
+      S5A9_PARTY_RELAY_ENDPOINT: unix:///run/dnf95/party-relay.sock
+    volumes:
+      - relay_sock:/run/dnf95
+    ports:
+      - "${S5A9_SIDECAR_BASE_PORT:-30200}-${S5A9_SIDECAR_END_PORT:-30327}:${S5A9_SIDECAR_BASE_PORT:-30200}-${S5A9_SIDECAR_END_PORT:-30327}/udp"
+    networks:
+      - servers5a9-net
+
+  servers5a9:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      S5A9_CONTAINER_ROLE: server
+      S5A9_STORAGE_PROVIDER: MariaDb
+      S5A9_MARIADB_SCHEMA_CHECK: ${S5A9_MARIADB_SCHEMA_CHECK:-AutoInit}
+      MARIADB_HOST: mariadb
+      MARIADB_PORT: "3306"
+      MARIADB_DATABASE: ${MARIADB_DATABASE:-dnf95}
+      MARIADB_USER: ${MARIADB_USER:-dnf95}
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:?set MARIADB_PASSWORD in .env}
+      S5A9_SERVER_IP: ${S5A9_SERVER_IP:-127.0.0.1}
+      S5A9_PUBLIC_ADDRESS: ${S5A9_PUBLIC_ADDRESS:-}
+      S5A9_CHANNEL_PORT: ${S5A9_CHANNEL_PORT:-23100}
+      S5A9_GAME_PORT: ${S5A9_GAME_PORT:-23101}
+      S5A9_NATIVE_PORT: ${S5A9_NATIVE_PORT:-23106}
+      S5A9_CHANNEL_ENTRY_PORT_BASE: ${S5A9_CHANNEL_ENTRY_PORT_BASE:-23300}
+      S5A9_GM_PORT: "0"
+      S5A9_GM_WEB_PORT: ${S5A9_GM_WEB_PORT:-0}
+      S5A9_GM_TOKEN: ${S5A9_GM_TOKEN:-}
+      S5A9_RECHARGE_WEB_PORT: ${S5A9_RECHARGE_WEB_PORT:-23104}
+      S5A9_PARTY_RELAY: ${S5A9_PARTY_RELAY:-On}
+      S5A9_PARTY_RELAY_MODE: ${S5A9_PARTY_RELAY_MODE:-InProcess}
+      S5A9_PARTY_RELAY_ENDPOINT: unix:///run/dnf95/party-relay.sock
+      S5A9_PARTY_RELAY_BASE_PORT: ${S5A9_PARTY_RELAY_BASE_PORT:-30000}
+      S5A9_PARTY_RELAY_POOL: ${S5A9_PARTY_RELAY_POOL:-64}
+      S5A9_PARTY_RELAY_REBIND_TIMEOUT: ${S5A9_PARTY_RELAY_REBIND_TIMEOUT:-60}
+      S5A9_FILE_LOGS: ${S5A9_FILE_LOGS:-On}
+    volumes:
+      - ./runtime/resources:/app/ext-resources:ro
+      - ./runtime/data:/app/data
+      - ./runtime/logs:/app/logs
+      - relay_sock:/run/dnf95
+    ports:
+      - "${S5A9_CHANNEL_PORT:-23100}:${S5A9_CHANNEL_PORT:-23100}/tcp"
+      - "${S5A9_GAME_PORT:-23101}:${S5A9_GAME_PORT:-23101}/tcp"
+      - "${S5A9_NATIVE_PORT:-23106}:${S5A9_NATIVE_PORT:-23106}/tcp"
+      - "23300-23359:23300-23359/tcp"
+      - "30000-30063:30000-30063/udp"
+      # Localhost-only by default: do NOT expose in-game client/virtual-recharge port directly to 0.0.0.0.
+      - "127.0.0.1:${S5A9_RECHARGE_WEB_PORT:-23104}:${S5A9_RECHARGE_WEB_PORT:-23104}/tcp"
+      # Optional GM HTTP API (/api/*) for PurpleMagic: bound to 127.0.0.1 by default.
+      # Enable by setting S5A9_GM_WEB_PORT=23103 and a strong S5A9_GM_TOKEN in .env.
+      - "127.0.0.1:${S5A9_GM_WEB_BIND_PORT:-23103}:23103/tcp"
+    networks:
+      - servers5a9-net
+
+volumes:
+  mariadb_data:
+  relay_sock:
+
+networks:
+  servers5a9-net:
+    driver: bridge

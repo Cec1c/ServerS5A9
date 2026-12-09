@@ -169,7 +169,6 @@ internal static partial class GmWebServer
         MapAvatar(app, data);
         MapConfigurations(app, data);
         MapSecurityAndExtensions(app, data);
-        MapGmUi(app);
     }
 
     // 只读详情与物品库：全部是已有 GM 查询命令的 JSON 结果，不改库。

@@ -6,9 +6,9 @@
 
 ### 1. S5A9GmTool（MIT License）
 
-服务端内嵌 GM 网页的功能范围与接口设计迁移自 `S5A9GmTool`（作者 rewio）。页面与接口在服务端适配，数据访问复用服务端模型、`PvfLib` 与开发 GM 命令。
+早期内嵌 GM 管理网页的功能范围与接口设计迁移自 `S5A9GmTool`（作者 rewio）。该旧版前端网页及 `/gm/*` 路由现已剥离并归档至 `archive/legacy-gmweb/`（不再编译进主程序、不再维护，推荐使用 [Cec1c/PurpleMagic](https://github.com/Cec1c/PurpleMagic)）。
 
-`Server/DfoServer/Network/Management/ImagePack/*`（NPK 读取、名称解密、图像解码、PNG 编码）、`GmItemStatSpecs.cs`（物品属性映射表）及 `GmItemExtras.cs` 移植自同一项目，修改了命名空间与可见性，文件头保留来源说明。
+服务端内继续保留用于 `/api/*` 物品图标与属性预览的移植组件：`Server/DfoServer/Network/Management/ImagePack/*`（NPK 读取、名称解密、图像解码、PNG 编码）、`GmItemStatSpecs.cs`（物品属性映射表）及 `GmItemExtras.cs`，修改了命名空间与可见性，文件头保留来源说明。
 
 ```text
 MIT License

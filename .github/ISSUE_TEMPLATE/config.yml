@@ -1,14 +1,14 @@
 blank_issues_enabled: false
 contact_links:
+  - name: "Docker + MariaDB 部署指南 / Docker Deployment"
+    url: https://github.com/Cec1c/ServerS5A9/blob/main/docs/DOCKER_DEPLOYMENT.md
+    about: "查看推荐 Docker Compose + MariaDB 一键部署、端口放行与备份恢复步骤"
+  - name: "PurpleMagic 登录器与 GM 平台 / Recommended Launcher & GM"
+    url: https://github.com/Cec1c/PurpleMagic/issues
+    about: "推荐配套 GM 管理平台与玩家登录器的问题与建议请前往 PurpleMagic 提交"
   - name: "已知问题与边界 / Known issues"
     url: https://github.com/Cec1c/ServerS5A9/blob/main/docs/KNOWN_ISSUES.md
-    about: "查看既有核心自测边界（如普雷断言与漩涡流程现状）及源码排查入口"
-  - name: "参与贡献与验证指南 / Contributing"
-    url: https://github.com/Cec1c/ServerS5A9/blob/main/CONTRIBUTING.md
-    about: "了解分支规范、.NET 10 / Rust 本地构建与自测命令"
+    about: "查看既有基线边界与源码排查入口"
   - name: "安全漏洞私密报告 / Security Advisories"
     url: https://github.com/Cec1c/ServerS5A9/security/advisories/new
-    about: "发现认证、GM 越权或高危安全问题请走私密通道，勿发公开 Issue"
-  - name: "DNF 90 姊妹仓 / ServerS5A3 (DNF 90 Go Server)"
-    url: https://github.com/Cec1c/ServerS5A3/issues
-    about: "DNF 90 Go 服务端的问题请前往 ServerS5A3 提交，避免与 95 端混淆"
+    about: "发现认证、管理接口越权或高危安全问题请走私密通道，勿发公开 Issue"
