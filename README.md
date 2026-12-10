@@ -8,7 +8,7 @@
 
 面向 DNF 95 版本的开源 C# / .NET 10 游戏服务端，默认采用 **Docker + MariaDB 10.11+** 多人架构，内置 Rust 零 GC 组队 UDP 中转边车、独立只读 PVF 解析库与编译期 Roslyn 分层架构守卫。
 
-[English](README.en.md) ｜ [实机演示](#实机演示) ｜ [Docker 快速部署](#快速开始docker--mariadb-默认主线) ｜ [推荐配套 PurpleMagic](#推荐配套生态purplemagic) ｜ [架构与模块](#架构与模块) ｜ [参与贡献](CONTRIBUTING.md)
+[English](README.en.md) ｜ [实机演示](#实机演示) ｜ [资源与快速部署](#快速开始客户端资源与部署方式) ｜ [推荐配套 PurpleMagic](#推荐配套生态purplemagic) ｜ [架构与模块](#架构与模块) ｜ [参与贡献](CONTRIBUTING.md)
 
 </div>
 
@@ -46,16 +46,29 @@
 
 ## 推荐配套生态（PurpleMagic）
 
-本仓库聚焦游戏服务端本体。**强烈推荐使用 [Cec1c/PurpleMagic](https://github.com/Cec1c/PurpleMagic) 作为配套 GM 管理平台与玩家登录器**：
+本仓库聚焦游戏服务端本体。**强烈推荐使用 [Cec1c/PurpleMagic](https://github.com/Cec1c/PurpleMagic) 作为配套 GM 管理平台与玩家登录器**，完整配置与对接步骤请查阅 **[docs/PURPLEMAGIC_GUIDE.md](docs/PURPLEMAGIC_GUIDE.md)**：
 
-- **推荐 GM 工具**：旧版内嵌 `/gm/*` GM 管理网页已从 `DfoServer` 剥离并归档至 [archive/legacy-gmweb/](archive/legacy-gmweb/README.md)（不再编译、不再维护）。服务端继续保留受 `--gm-web-port` 与 `S5A9_GM_TOKEN` 保护的 `/api/*` 管理 HTTP 接口，供 **PurpleMagic** 安全接入。
-- **推荐登录器**：玩家注册、更新分发与连服入口推荐使用 **PurpleMagic** 登录器，本仓库不再内建桌面启动器。
+- **推荐 GM 工具**：旧版内嵌 `/gm/*` GM 管理网页已从 `DfoServer` 剥离并归档至 [archive/legacy-gmweb/](archive/legacy-gmweb/README.md)（不再编译、不再维护）。服务端保留受 `--gm-web-port` 与 `S5A9_GM_TOKEN` 保护的纯 JSON 管理接口（契约见 [docs/ADMIN_API_V1.md](docs/ADMIN_API_V1.md)），供 **PurpleMagic** 的 `PlayerGateway` + `GMService` 安全接入。
+- **推荐登录器**：玩家注册、更新分发、90/95 端配置隔离与本机尝鲜直连推荐使用 **PurpleMagic** 登录器，本仓库不再内建桌面启动器。
 
-## 快速开始（Docker + MariaDB 默认主线）
+## 快速开始：客户端资源与部署方式
 
-完整参数、宿主机端口放行清单、MariaDB 备份恢复与 Rust 边车扩容请查阅 **[docs/DOCKER_DEPLOYMENT.md](docs/DOCKER_DEPLOYMENT.md)**。
+### 客户端与配套尝鲜资源
 
-### 1. 准备 `Script.pvf` 与环境变量
+> [!TIP]
+> **尝鲜客户端与配套资源包（百度网盘）**：[点击获取测试客户端及配套尝鲜包](https://pan.baidu.com/s/1x1lJLUzGcAcLITHDIb4C0Q?pwd=CCCC)（提取码：**`CCCC`**）
+>
+> 本源码仓库自身**不包含**任何游戏客户端可执行文件、`Script.pvf`、`DisplayCompat.world.json` 等第三方版权资产；上方网盘仅提供测试客户端与配套尝鲜资源，供本地搭建与体验参考。
+
+### 选择部署与配套指南
+
+- **Docker + MariaDB 部署指南（默认推荐）**：[docs/DOCKER_DEPLOYMENT.md](docs/DOCKER_DEPLOYMENT.md) — 多人及日常正式运行主线，含端口表、备份恢复与 Rust 边车扩容。
+- **无 Docker 本地 / 裸机运行指南**：[docs/LOCAL_BARE_METAL.md](docs/LOCAL_BARE_METAL.md) — 根目录 `start-server.bat`（Windows）与 `start-server.sh`（Linux / macOS）已同步升级，默认对接本机 MariaDB 10.11+，亦提供 `S5A9_STORAGE_PROVIDER=Sqlite` 单机尝鲜快捷回退。
+- **PurpleMagic 登陆器与 GM 配套指南**：[docs/PURPLEMAGIC_GUIDE.md](docs/PURPLEMAGIC_GUIDE.md) — 覆盖单机直连登陆器、多人 `LauncherHub`、以及 `PlayerGateway` + `GMService` 接入实操。
+
+### 方式一：Docker + MariaDB（默认主线）
+
+#### 1. 准备 `Script.pvf` 与环境变量
 
 ```bash
 git clone https://github.com/Cec1c/ServerS5A9.git
@@ -70,7 +83,7 @@ cp .env.example .env
 # 多人服务器将 S5A9_SERVER_IP 改为宿主机可达 LAN 或公网 IPv4
 ```
 
-### 2. 一键构建并拉起服务
+#### 2. 一键构建并拉起服务
 
 ```bash
 # 默认模式（MariaDB 10.11 + ServerS5A9）
@@ -90,9 +103,20 @@ docker compose --profile sidecar up -d
 > [!WARNING]
 > **公网部署前必读安全边界**：源码默认保留开发账号 `10000` 及演示口令摘要（见 `Server/DfoServer/Game/Auth/LoginCredentials.cs`），登录接口支持未知账号自动建号；`--recharge-web-port`（默认 `23104`，含客户端内嵌网页与虚拟点券模拟页，不接第三方真实支付）在 `docker-compose.yml` 中默认仅绑定 `127.0.0.1`。公网开放前务必处理开发登录、保持 `23104` / `23103` 隔离并为 PurpleMagic 配置高强度 `S5A9_GM_TOKEN` 与 HTTPS 反向代理，详见 [SECURITY.md](SECURITY.md)。
 
-### 源码本地构建与历史 SQLite 说明
+### 方式二：无 Docker 本地 / 裸机运行与源码构建
 
-仅面向二次开发调试：需稳定版 **.NET 10 SDK**（见 [global.json](global.json)）及可选 Rust 1.85+：
+本机无 Docker 环境或需本地调试时，安装稳定版 **.NET 10 SDK**（见 [global.json](global.json)）后，将匹配的 `Script.pvf` 放入 `runtime/resources/Script.pvf`，直接运行已同步升级的 `start-server.bat` / `start-server.sh`（首次缺失产物会自动执行 `Release` 构建，默认启用 `--file-logs On` 保证 GM 审计落盘，完整步骤见 **[docs/LOCAL_BARE_METAL.md](docs/LOCAL_BARE_METAL.md)**）：
+
+```bash
+# 推荐：对接本机 MariaDB 10.11+（Linux / macOS；Windows 使用 start-server.bat）
+export S5A9_DB_PASSWORD="change_me"
+./start-server.sh
+
+# 仅限单机尝鲜（无 MariaDB 快捷回退，SQLite 已停止维护）
+S5A9_STORAGE_PROVIDER=Sqlite ./start-server.sh
+```
+
+手动编译与校验命令（含可选 Rust 1.85+ 边车单测）：
 
 ```bash
 dotnet build ServerS5A9.slnx -c Release
@@ -101,7 +125,7 @@ dotnet ./Server/DfoServer/bin/Release/net10.0/DfoServer.dll --help
 cargo test --manifest-path Tools/PartyRelaySidecar/Cargo.toml --locked
 ```
 
-> **关于旧版 SQLite（已停止维护）**：历史版本遗留的 SQLite 代码仅作为边缘单测/迁移参照留档，**后续更新不再支持和维护 SQLite 后端**。如持有历史 `SaveVersion = 225` 的 `game.db`，请按 [docs/DOCKER_DEPLOYMENT.md](docs/DOCKER_DEPLOYMENT.md#附录旧版-sqlite已停止维护仅历史迁移留档) 使用 `Tools/DbMigrate/migrate_sqlite_to_mariadb.py` 一次性无损迁移至 MariaDB。
+> **关于旧版 SQLite（已停止维护）**：历史版本遗留的 SQLite 代码仅作为单机尝鲜、边缘单测与迁移参照留档，**后续更新不再支持和维护 SQLite 后端**。如持有历史 `SaveVersion = 225` 的 `game.db`，请按 [docs/DOCKER_DEPLOYMENT.md](docs/DOCKER_DEPLOYMENT.md#附录旧版-sqlite已停止维护仅历史迁移留档) 使用 `Tools/DbMigrate/migrate_sqlite_to_mariadb.py` 一次性无损迁移至 MariaDB。
 
 ## 架构与模块
 
@@ -140,7 +164,10 @@ python scripts/check_public_hygiene.py
 
 | 主题 | 文档 |
 | --- | --- |
-| Docker + MariaDB 部署、端口表、备份与 SQLite 迁移 | [docs/DOCKER_DEPLOYMENT.md](docs/DOCKER_DEPLOYMENT.md) |
+| Docker + MariaDB 部署指南（默认推荐）、端口表、备份与 SQLite 迁移 | [docs/DOCKER_DEPLOYMENT.md](docs/DOCKER_DEPLOYMENT.md) |
+| 无 Docker 本地 / 裸机运行指南（`start-server.bat` / `start-server.sh`） | [docs/LOCAL_BARE_METAL.md](docs/LOCAL_BARE_METAL.md) |
+| PurpleMagic 登陆器与 GM 平台配套指南 | [docs/PURPLEMAGIC_GUIDE.md](docs/PURPLEMAGIC_GUIDE.md) |
+| S5A9 JSON 管理接口 v1 契约 | [docs/ADMIN_API_V1.md](docs/ADMIN_API_V1.md) |
 | 版本基线、架构演进与脱敏说明 | [docs/SOURCE_BASELINE.md](docs/SOURCE_BASELINE.md) |
 | 已知问题与团本排查入口 | [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) |
 | 本地与历史基线验证记录 | [docs/VALIDATION.md](docs/VALIDATION.md) |

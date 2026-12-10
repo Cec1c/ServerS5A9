@@ -8,7 +8,7 @@
 
 An open-source C# / .NET 10 game server for DNF 95 built around **Docker + MariaDB 10.11+** for multiplayer deployments, featuring a zero-GC Rust UDP party-relay sidecar, a standalone read-only PVF parser, and compile-time Roslyn architecture guards.
 
-[简体中文](README.md) ｜ [Showcase](#showcase) ｜ [Docker Quick Start](#quick-start-docker--mariadb-default) ｜ [PurpleMagic Ecosystem](#recommended-ecosystem-purplemagic) ｜ [Architecture & Modules](#architecture-and-modules) ｜ [Contributing](CONTRIBUTING.md)
+[简体中文](README.md) ｜ [Showcase](#showcase) ｜ [Assets & Quick Start](#quick-start-client-assets--deployment-options) ｜ [PurpleMagic Ecosystem](#recommended-ecosystem-purplemagic) ｜ [Architecture & Modules](#architecture-and-modules) ｜ [Contributing](CONTRIBUTING.md)
 
 </div>
 
@@ -46,16 +46,29 @@ An open-source C# / .NET 10 game server for DNF 95 built around **Docker + Maria
 
 ## Recommended Ecosystem (PurpleMagic)
 
-This repository focuses on the game server core. We strongly recommend **[Cec1c/PurpleMagic](https://github.com/Cec1c/PurpleMagic)** as the companion GM management console and player launcher:
+This repository focuses on the game server core. We strongly recommend **[Cec1c/PurpleMagic](https://github.com/Cec1c/PurpleMagic)** as the companion GM management console and player launcher—see **[docs/PURPLEMAGIC_GUIDE.md](docs/PURPLEMAGIC_GUIDE.md)** for full setup steps:
 
-- **Recommended GM Console**: The legacy embedded `/gm/*` web console has been stripped from `DfoServer` and archived under [archive/legacy-gmweb/](archive/legacy-gmweb/README.md) (no longer compiled or maintained). The server retains the token-gated `/api/*` management HTTP API (`--gm-web-port` + `S5A9_GM_TOKEN`, off by default) for **PurpleMagic** integration.
-- **Recommended Player Launcher**: Use **PurpleMagic** for account registration, client updates, and game launch workflows.
+- **Recommended GM Console**: The legacy embedded `/gm/*` web console has been stripped from `DfoServer` and archived under [archive/legacy-gmweb/](archive/legacy-gmweb/README.md) (no longer compiled or maintained). The server retains the token-gated JSON management API (`--gm-web-port` + `S5A9_GM_TOKEN`, off by default; contract in [docs/ADMIN_API_V1.md](docs/ADMIN_API_V1.md)) for **PurpleMagic** (`PlayerGateway` + `GMService`).
+- **Recommended Player Launcher**: Use **PurpleMagic** for account registration, signed client updates, strict 90/95 client isolation, and local direct-connect play.
 
-## Quick Start (Docker + MariaDB Default)
+## Quick Start: Client Assets & Deployment Options
 
-See **[docs/DOCKER_DEPLOYMENT.md](docs/DOCKER_DEPLOYMENT.md)** for full configuration options, firewall port tables, MariaDB backup/restore commands, and Rust sidecar scaling.
+### Client & Companion Starter Bundle
 
-### 1. Place `Script.pvf` and Configure `.env`
+> [!TIP]
+> **Test Client & Starter Bundle (Baidu Netdisk)**: [Download test client & companion starter package](https://pan.baidu.com/s/1x1lJLUzGcAcLITHDIb4C0Q?pwd=CCCC) (Extraction code: **`CCCC`**)
+>
+> This source repository itself **does not** contain copyrighted game client executables, `Script.pvf`, or `DisplayCompat.world.json`. The link above provides a matching test client and companion starter bundle for local evaluation.
+
+### Choose Your Deployment & Companion Guide
+
+- **Docker + MariaDB Deployment Guide (Default & Recommended)**: [docs/DOCKER_DEPLOYMENT.md](docs/DOCKER_DEPLOYMENT.md) — Production and multiplayer mainline, including firewall ports, backups, and Rust sidecar scaling.
+- **Non-Docker Local / Bare-Metal Guide**: [docs/LOCAL_BARE_METAL.md](docs/LOCAL_BARE_METAL.md) — Root scripts `start-server.bat` (Windows) and `start-server.sh` (Linux / macOS) are upgraded to match the MariaDB 10.11+ mainline, with a quick `S5A9_STORAGE_PROVIDER=Sqlite` solo local trial fallback.
+- **PurpleMagic Launcher & GM Integration Guide**: [docs/PURPLEMAGIC_GUIDE.md](docs/PURPLEMAGIC_GUIDE.md) — Covers direct-connect solo launcher, multiplayer `LauncherHub`, and `PlayerGateway` + `GMService` setup.
+
+### Option 1: Docker + MariaDB (Default Mainline)
+
+#### 1. Place `Script.pvf` and Configure `.env`
 
 ```bash
 git clone https://github.com/Cec1c/ServerS5A9.git
@@ -70,7 +83,7 @@ cp .env.example .env
 # and set S5A9_SERVER_IP to your reachable LAN/public IPv4 for multiplayer servers
 ```
 
-### 2. Build and Launch
+#### 2. Build and Launch
 
 ```bash
 # Default stack (MariaDB 10.11 + ServerS5A9)
@@ -90,9 +103,20 @@ docker compose --profile sidecar up -d
 > [!WARNING]
 > **Security Notice Before Public Exposure**: The source retains the default development account `10000` with its demo digest (`Server/DfoServer/Game/Auth/LoginCredentials.cs`) and auto-registers unknown accounts on login. Port `23104` (`--recharge-web-port`, serving in-game client pages and a virtual Cera simulation page—not a real payment gateway) is bound to `127.0.0.1` only in `docker-compose.yml`. Lock down development login, keep ports `23104` / `23103` isolated, and protect PurpleMagic `/api/*` access with a strong `S5A9_GM_TOKEN` behind HTTPS/VPN before public exposure. See [SECURITY.md](SECURITY.md).
 
-### Local Source Build & Legacy SQLite Note
+### Option 2: Non-Docker Local / Bare-Metal Run & Source Build
 
-For development/debugging outside Docker, install stable **.NET 10 SDK** ([global.json](global.json)) and optional Rust 1.85+:
+If your host does not run Docker or you are developing locally, install stable **.NET 10 SDK** ([global.json](global.json)), place your matched `Script.pvf` at `runtime/resources/Script.pvf`, and run the upgraded `start-server.bat` / `start-server.sh` (auto-builds `Release` if missing and defaults to `--file-logs On` so GM audit logs are always persisted; full instructions in **[docs/LOCAL_BARE_METAL.md](docs/LOCAL_BARE_METAL.md)**):
+
+```bash
+# Recommended: local MariaDB 10.11+ (Linux / macOS; use start-server.bat on Windows)
+export S5A9_DB_PASSWORD="change_me"
+./start-server.sh
+
+# Solo local trial without MariaDB (archived, unmaintained SQLite fallback)
+S5A9_STORAGE_PROVIDER=Sqlite ./start-server.sh
+```
+
+Manual build & verification commands (with optional Rust 1.85+ sidecar tests):
 
 ```bash
 dotnet build ServerS5A9.slnx -c Release
@@ -101,7 +125,7 @@ dotnet ./Server/DfoServer/bin/Release/net10.0/DfoServer.dll --help
 cargo test --manifest-path Tools/PartyRelaySidecar/Cargo.toml --locked
 ```
 
-> **Legacy SQLite Deprecation**: Legacy SQLite code remains only as an archived edge fallback for historical migration and unit tests; **SQLite is no longer supported or maintained going forward**. If you hold a legacy `SaveVersion = 225` `game.db`, migrate it losslessly to MariaDB using `Tools/DbMigrate/migrate_sqlite_to_mariadb.py` as documented in [docs/DOCKER_DEPLOYMENT.md](docs/DOCKER_DEPLOYMENT.md).
+> **Legacy SQLite Deprecation**: Legacy SQLite code remains only as an archived fallback for solo local trial, edge unit tests, and historical migration; **SQLite is no longer supported or maintained going forward**. If you hold a legacy `SaveVersion = 225` `game.db`, migrate it losslessly to MariaDB using `Tools/DbMigrate/migrate_sqlite_to_mariadb.py` as documented in [docs/DOCKER_DEPLOYMENT.md](docs/DOCKER_DEPLOYMENT.md).
 
 ## Architecture and Modules
 
@@ -140,7 +164,10 @@ python scripts/check_public_hygiene.py
 
 | Topic | Document |
 | --- | --- |
-| Docker + MariaDB deployment, firewall ports, backups & SQLite migration | [docs/DOCKER_DEPLOYMENT.md](docs/DOCKER_DEPLOYMENT.md) |
+| Docker + MariaDB deployment (default), firewall ports, backups & SQLite migration | [docs/DOCKER_DEPLOYMENT.md](docs/DOCKER_DEPLOYMENT.md) |
+| Non-Docker local / bare-metal run guide (`start-server.bat` / `start-server.sh`) | [docs/LOCAL_BARE_METAL.md](docs/LOCAL_BARE_METAL.md) |
+| PurpleMagic launcher & GM console integration guide | [docs/PURPLEMAGIC_GUIDE.md](docs/PURPLEMAGIC_GUIDE.md) |
+| S5A9 JSON management API v1 contract | [docs/ADMIN_API_V1.md](docs/ADMIN_API_V1.md) |
 | Baseline provenance, architecture evolution, and sanitization | [docs/SOURCE_BASELINE.md](docs/SOURCE_BASELINE.md) |
 | Known issues and raid investigation entrypoints | [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) |
 | Local and historical baseline validation records | [docs/VALIDATION.md](docs/VALIDATION.md) |
