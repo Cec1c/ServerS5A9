@@ -38,11 +38,11 @@ internal sealed partial class CharacterRepository
     internal static MailboxRecipient? FindMailRecipientById(DbConnection db, DbTransaction? tx, long characterId) =>
         FindRecipient(db, tx, "id=$key", characterId);
 
-    static MailboxRecipient? FindRecipient(DbConnection db, DbTransaction? tx, string condition, object key)
+    static MailboxRecipient? FindRecipient(DbConnection db, DbTransaction? tx, string condition, object key, bool forUpdate = false)
     {
         using var command = db.CreateCommand();
         command.Transaction = tx;
-        command.CommandText = $"SELECT {RecipientColumns} FROM characters WHERE {condition}";
+        command.CommandText = $"SELECT {RecipientColumns} FROM characters WHERE {condition}{(forUpdate ? db.ForUpdate() : "")}";
         command.Parameters.AddWithValue("$key", key);
         using var reader = command.ExecuteReader();
         return reader.Read() ? new(checked((ushort)reader.GetInt32(0)), reader.GetString(1), reader.GetString(2),
@@ -468,6 +468,24 @@ internal sealed partial class CharacterRepository
         return true;
     });
 
+    public MailboxBatchResult DeliverMailBatch(ImmutableArray<MailboxDelivery> deliveries)
+    {
+        if (deliveries.IsDefaultOrEmpty || deliveries.Length > 2 || deliveries.Any(delivery => !ValidDelivery(delivery)))
+            return new(MailboxError.InvalidRequest, []);
+        using var db = database.Open();
+        using var write = db.BeginWrite("CharacterRepository.DeliverMailBatch");
+        using var tx = write.Transaction;
+        var ids = ImmutableArray.CreateBuilder<uint>();
+        foreach (var delivery in deliveries)
+        {
+            var (error, id) = DeliverMailInTransaction(db, tx, delivery);
+            if (error != MailboxError.None) return new(error, []);
+            ids.Add(id);
+        }
+        tx.Commit();
+        return new(MailboxError.None, ids.ToImmutable());
+    }
+
     public MailboxResult DeliverMail(MailboxDelivery delivery)
     {
         // 形状校验在开库之前（与既有行为一致）：非法请求不申请 writer、不开事务。
@@ -497,6 +515,15 @@ internal sealed partial class CharacterRepository
     {
         if (!ValidDelivery(delivery))
             return (MailboxError.InvalidRequest, 0);
+        // Check the frozen identity in the writer transaction before any insert or idempotency receipt.
+        // Lock the row on MariaDB too: renaming/deleting cannot interleave between this check and commit.
+        if (delivery.ExpectedCharacterId.HasValue)
+        {
+            var current = FindRecipient(db, tx, "id=$key", delivery.Recipient.Id, forUpdate: true);
+            if (delivery.ExpectedCharacterId.Value != delivery.Recipient.Id || current is null ||
+                current.Account != delivery.Recipient.Account || current.Name != delivery.Recipient.Name)
+                return (MailboxError.CharacterIdMismatch, 0);
+        }
         // 幂等键比对用的内容串由 `MailDeliveryContent` 统一产出（字段与顺序与既有行完全一致）。
         string content = MailDeliveryContent(delivery);
         using var command = db.CreateCommand();

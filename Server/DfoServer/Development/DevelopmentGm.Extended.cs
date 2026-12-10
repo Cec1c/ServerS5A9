@@ -211,13 +211,16 @@ internal static partial class DevelopmentGm
                 var granted = Commit(live, owners, repository, request, true, character => AmplifyNew(character.Inventory, InventoryRewardGrantService.TryGrantBatch(character,
                     [new InventoryReward(template.Id, count, (byte)upgrade, (byte)refinement, Quality: qualitySeed)], resources.Items, resources.GoldLimits, resources.EpicPieces), amplify, unseal, ability < 0 ? null : ability, grantedExpire),
                     "背包空间、堆叠、期限或余额上限不满足，整批未发放");
-                return Ok(new { target = "inventory", name = granted.Name, rev = granted.Revision, item = template.Id, itemName = template.Name, count, upgrade, refinement,
+                return Ok(new { target = "inventory", name = granted.Name, characterId = granted.Id, rev = granted.Revision, item = template.Id, itemName = template.Name, count, upgrade, refinement,
                     amplifyType = amplify.Type, amplifyValue = amplify.Value, unsealed = unseal, quality = qualityPercent });
             }
             case DevelopmentAction.SetGrant:
             {
                 int index = (int)Number(args[0], int.MaxValue), upgrade = (int)Number(args[1], 31), refinement = (int)Number(args[2], resources.Refinement.MaximumLevel);
-                var role = Target(live, owners, repository, request, false, (_, character) => (character.Job, character.GrowType));
+                var role = Target(live, owners, repository, request, false, (_, character) => (character.Id, character.Job, character.GrowType));
+                bool atomicMail = request.ExpectedCharacterId.HasValue;
+                // Freeze the identity used for set eligibility as well as the final write.
+                request = request with { ExpectedCharacterId = request.ExpectedCharacterId ?? role.Id };
                 var templates = SetMembers(catalog, index, role.Job, (byte)(role.GrowType & 15), args.FirstOrDefault(token => token.StartsWith("members:", StringComparison.Ordinal)));
                 var amplify = ParseAmplify(args.Skip(4).FirstOrDefault(token => token.StartsWith("amp:", StringComparison.Ordinal)), false);
                 if (args.Skip(4).Any(token => !token.StartsWith("members:", StringComparison.Ordinal) && !token.StartsWith("amp:", StringComparison.Ordinal)) ||
@@ -227,31 +230,51 @@ internal static partial class DevelopmentGm
                     template.Kind == ItemKind.Equipment ? (byte)upgrade : (byte)0, template.Kind == ItemKind.Equipment && template.EquipmentSlot == 12 ? (byte)refinement : (byte)0)).ToArray();
                 if (args[3] == "mail")
                 {
-                    // 每封邮件最多10件；超过时按顺序拆成多封，每封各自原子投递，整套不是全有或全无。
+                    var service = mailbox ?? throw new InvalidOperationException("邮件服务未装配");
+                    var recipient = MailRecipient(service, request);
                     var now = DateTimeOffset.UtcNow;
                     var pairs = templates.Zip(rewards).ToArray();
-                    var delivered = new List<uint>();
-                    string? failure = null;
+                    var deliveries = ImmutableArray.CreateBuilder<MailboxDelivery>();
                     foreach (var chunk in pairs.Chunk(10))
                     {
                         var attachments = chunk.Select(pair => InventoryRewardGrantService.CreateItem(pair.First, FirstSlot(pair.First),
                             pair.First.Kind == ItemKind.Equipment ? WithAmplify(InventoryRewardGrantService.Create(pair.First, utcNow: now, upgrade: pair.Second.Upgrade, refinement: pair.Second.Refinement), amplify) :
                             InventoryRewardGrantService.Create(pair.First, utcNow: now, upgrade: pair.Second.Upgrade, refinement: pair.Second.Refinement)));
-                        string part = pairs.Length > 10 ? "（" + (delivered.Count + 1) + "/" + (pairs.Length + 9) / 10 + "）" : "";
-                        try
-                        {
-                            string answer = DeliverMail(mailbox, request, attachments, "开发GM发放套装 #" + index + part + "：" + string.Join("、", chunk.Select(pair => pair.First.Name)) + Options(upgrade, refinement, amplify), now);
-                            delivered.Add(JsonDocument.Parse(answer[3..]).RootElement.GetProperty("mail").GetUInt32());
-                        }
-                        catch (InvalidDataException error) { failure = error.Message; break; }
+                        string part = pairs.Length > 10 ? "（" + (deliveries.Count + 1) + "/" + (pairs.Length + 9) / 10 + "）" : "";
+                        deliveries.Add(PrepareMail(request, recipient, attachments, "开发GM发放套装 #" + index + part + "：" +
+                            string.Join("、", chunk.Select(pair => pair.First.Name)) + Options(upgrade, refinement, amplify), now));
                     }
-                    if (delivered.Count == 0) throw new InvalidDataException(failure ?? "邮件发放失败");
-                    return Ok(new { target = "mail", name = request.Name, set = index, mails = delivered, pieces = pairs.Length, partial = failure is not null, error = failure });
+                    var delivered = new List<uint>();
+                    string? failure = null;
+                    if (atomicMail)
+                    {
+                        // All chunks share the frozen recipient and one writer transaction. A mismatch rolls back every chunk.
+                        var result = service.DeliverBatch(deliveries.ToImmutable());
+                        RequireMailDelivered(result.Error);
+                        delivered.AddRange(result.MailIds);
+                    }
+                    else
+                    {
+                        // Preserve legacy partial delivery; never resolve a different recipient between chunks.
+                        foreach (var delivery in deliveries)
+                        {
+                            try
+                            {
+                                var result = service.Deliver(delivery);
+                                RequireMailDelivered(result.Error);
+                                delivered.Add(result.MailId);
+                            }
+                            catch (InvalidDataException error) { failure = error.Message; break; }
+                        }
+                        if (delivered.Count == 0) throw new InvalidDataException(failure ?? "邮件发放失败");
+                    }
+                    return Ok(new { target = "mail", name = recipient.Name, characterId = recipient.Id, set = index,
+                        mails = delivered, pieces = pairs.Length, partial = failure is not null, error = failure });
                 }
                 RequireMode(args[3]);
                 var granted = Commit(live, owners, repository, request, true, character => AmplifyNew(character.Inventory, InventoryRewardGrantService.TryGrantBatch(character, rewards,
                     resources.Items, resources.GoldLimits, resources.EpicPieces), amplify), "背包空间或期限不满足，整套未发放");
-                return Ok(new { target = "inventory", name = granted.Name, rev = granted.Revision, set = index, items = templates.Select(t => new { id = t.Id, name = t.Name }) });
+                return Ok(new { target = "inventory", name = granted.Name, characterId = granted.Id, rev = granted.Revision, set = index, items = templates.Select(t => new { id = t.Id, name = t.Name }) });
             }
             case DevelopmentAction.SetMembers:
             {
@@ -681,18 +704,20 @@ internal static partial class DevelopmentGm
 
     static T Target<T>(GameSession? live, AccountOwners owners, ICharacterRepository repository, DevelopmentRequest request, bool refuseSelected,
         Func<AccountOwners.Lease, Character, T> action) =>
-        live is not null ? live.WithDevelopmentOwner(request.Name, refuseSelected, action) :
-            WithLease(owners, request.Account, lease => action(lease, LoadByName(repository, lease, request.Name)));
+        live is not null ? live.WithDevelopmentOwner(request.Name, refuseSelected, action, request.ExpectedCharacterId) :
+            WithLease(owners, request.Account, lease => request.ExpectedCharacterId.HasValue
+                ? lease.Execute(() => action(lease, LoadByName(repository, lease, request.Name, request.ExpectedCharacterId)))
+                : action(lease, LoadByName(repository, lease, request.Name)));
 
     static Character Commit(GameSession? live, AccountOwners owners, ICharacterRepository repository, DevelopmentRequest request, bool refuseSelected,
         Func<Character, InventoryResult> plan, string rejected) =>
-        live is not null ? live.CommitDevelopmentInventory(request.Name, refuseSelected, plan, rejected) : WithLease(owners, request.Account, lease =>
+        live is not null ? live.CommitDevelopmentInventory(request.Name, refuseSelected, plan, rejected, request.ExpectedCharacterId) : WithLease(owners, request.Account, lease => lease.Execute(() =>
         {
-            var character = LoadByName(repository, lease, request.Name);
+            var character = LoadByName(repository, lease, request.Name, request.ExpectedCharacterId);
             var result = plan(character);
             if (!result.Accepted) throw new InvalidDataException(rejected);
             return InventoryService.Commit(repository, lease, character, result);
-        });
+        }));
 
     static InventoryResult DeletePlan(InventorySnapshot before, IEnumerable<(InventoryItem? Item, long Uid)> targets)
     {
@@ -708,20 +733,39 @@ internal static partial class DevelopmentGm
         return new(true, 0, new InventoryPlan(before, after, "gm_delete"));
     }
 
-    static string DeliverMail(MailboxService? mailbox, DevelopmentRequest request, IEnumerable<InventoryItem> items, string text, DateTimeOffset now)
+    static MailboxRecipient MailRecipient(MailboxService service, DevelopmentRequest request)
     {
-        var service = mailbox ?? throw new InvalidOperationException("邮件服务未装配");
         var recipient = service.FindRecipient(request.Name);
+        ExpectedCharacter.Require(request.ExpectedCharacterId, recipient is not null && recipient.Account == request.Account ? recipient.Id : null);
         if (recipient is null || recipient.Account != request.Account)
             throw new InvalidDataException("角色不存在或不属于该账号");
+        return recipient;
+    }
+
+    static MailboxDelivery PrepareMail(DevelopmentRequest request, MailboxRecipient recipient, IEnumerable<InventoryItem> items, string text, DateTimeOffset now)
+    {
         var attachments = items.ToImmutableArray();
         long created = now.ToUnixTimeSeconds();
         long expires = Math.Min(created + 15 * 86400, attachments.Where(item => item.ExpireTime > 0)
             .Select(item => (long)item.ExpireTime).DefaultIfEmpty(long.MaxValue).Min());
-        var result = service.Deliver(new("gm:" + Guid.NewGuid().ToString("N"), recipient, "开发GM", text, 0, attachments, created, expires));
-        if (!result.Accepted)
-            throw new InvalidDataException("无法通过实体邮件发放：" + result.Error);
-        return Ok(new { target = "mail", name = recipient.Name, mail = result.MailId, attachments = attachments.Length });
+        return new("gm:" + Guid.NewGuid().ToString("N"), recipient, "开发GM", text, 0, attachments, created, expires)
+            { ExpectedCharacterId = request.ExpectedCharacterId };
+    }
+
+    static void RequireMailDelivered(MailboxError error)
+    {
+        if (error == MailboxError.CharacterIdMismatch) throw new InvalidDataException(ExpectedCharacter.Mismatch);
+        if (error != MailboxError.None) throw new InvalidDataException("无法通过实体邮件发放：" + error);
+    }
+
+    static string DeliverMail(MailboxService? mailbox, DevelopmentRequest request, IEnumerable<InventoryItem> items, string text, DateTimeOffset now)
+    {
+        var service = mailbox ?? throw new InvalidOperationException("邮件服务未装配");
+        var recipient = MailRecipient(service, request);
+        var delivery = PrepareMail(request, recipient, items, text, now);
+        var result = service.Deliver(delivery);
+        RequireMailDelivered(result.Error);
+        return Ok(new { target = "mail", name = recipient.Name, characterId = recipient.Id, mail = result.MailId, attachments = delivery.Items.Length });
     }
 
     static string DescribeWallet(Character character, string? message = null)

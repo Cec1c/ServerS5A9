@@ -36,6 +36,7 @@ cp .env.example .env
 | `MARIADB_ROOT_PASSWORD` | MariaDB root 密码 | 替换为高强度随机密码 |
 | `S5A9_SERVER_IP` | 客户端连接使用的服务端 IPv4 | 本机单人用 `127.0.0.1`；局域网/多人服务器改为宿主机可达 IPv4 |
 | `S5A9_PUBLIC_ADDRESS` | UDP 组队中转对外宣称 IPv4 | 公网/NAT 场景填写公网 IPv4；留空则沿用 `S5A9_SERVER_IP` |
+| `S5A9_AUTO_REGISTER` | 未知账号在游戏首次登录时自动建号 | 默认 `On`；公网服设为 `Off`，通过 HTTPS 注册或受保护的管理 API 显式建号 |
 
 ## 3. 一键启动与状态核验
 
@@ -77,6 +78,10 @@ docker compose logs -f servers5a9
    S5A9_GM_TOKEN=<至少 8-128 位 URL 安全随机令牌>
    ```
 2. `docker-compose.yml` 默认仅将 `23103` 绑定在宿主机 `127.0.0.1`，远端访问请走 SSH 隧道、VPN 或 HTTPS 反向代理，切勿直接将明文 HTTP 管理端口暴露在公网。
+
+版本化接口为 `/api/admin/v1/meta`、`/api/admin/v1/dashboard`、`/api/admin/v1/accounts` 和 `/api/admin/v1/characters`；现有管理写路由支持 `Idempotency-Key`。字段、分页和重试语义见 [管理 API v1 契约](ADMIN_API_V1.md)。
+
+`S5A9_AUTO_REGISTER=Off` 在重建服务容器后生效，已有账号登录和显式注册保持可用。独立 HTTPS 注册使用 `S5A9_REGISTRATION_PORT`、`S5A9_REGISTRATION_CERTIFICATE` 和可选证书密码；启用时需通过 Compose 覆盖文件把这些环境变量传入容器，挂载 PKCS#12 证书并显式映射注册端口。基础 Compose 未开放该端口。CLI 的 `--auto-register On|Off` 优先于环境变量；开发账号初始化独立于此开关，需按 [安全策略](../SECURITY.md) 单独处理。
 
 ## 6. 宿主机防火墙放行端口参考
 

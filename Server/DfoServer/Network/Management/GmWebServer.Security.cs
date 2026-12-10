@@ -10,7 +10,21 @@ internal static partial class GmWebServer
         RuntimeBanEntry[]? Accounts,
         RuntimeBanEntry[]? Ips,
         RuntimeBanEntry[]? Cidrs,
-        bool? Confirm);
+        bool? Confirm,
+        long? ExpectedRevision = null, bool? PreserveOmitted = null);
+
+    internal sealed record BanMutateBody(string Kind, string Target, string Action, bool? Confirm, string? Reason = null,
+        string? ExpiresAtUtc = null, long? ExpectedRevision = null);
+
+    static IResult BanWrite(Func<object> execute)
+    {
+        try { return Results.Json(new { ok = true, data = execute() }); }
+        catch (BanRevisionConflictException conflict)
+        {
+            return Results.Json(new { ok = false, code = "ban_revision_conflict", error = "封禁版本已变化，请重新读取", currentRevision = conflict.Revision }, statusCode: 409);
+        }
+        catch (ArgumentException error) { return Bad(error.Message); }
+    }
 
     internal sealed record BroadcastBody(
         string? Style,
@@ -41,10 +55,33 @@ internal static partial class GmWebServer
         app.MapPost("/api/security/bans/sync", (HttpContext http, SecurityBanSyncBody body) =>
         {
             if (body.Confirm != true) return Bad("需要二次确认");
-            var payload = new RuntimeBanSyncPayload(body.Accounts, body.Ips, body.Cidrs);
-            var result = data.SyncSecurityBans(payload);
-            data.Audit.Append(new(DateTimeOffset.Now, Operator(http), "security-bans-sync", "-", "sync", true, "", "", "OK"));
-            return Results.Json(new { ok = true, data = result });
+            if (body.ExpectedRevision is < 0) return Bad("expectedRevision 必须为非负整数");
+            return BanWrite(() =>
+            {
+                var result = data.SyncSecurityBans(new(body.Accounts, body.Ips, body.Cidrs), body.ExpectedRevision, body.PreserveOmitted == true);
+                data.Audit.Append(new(DateTimeOffset.Now, Operator(http), "security-bans-sync", "-", "sync", true, "", "", "OK"));
+                return result;
+            });
+        });
+        app.MapPost("/api/admin/v1/security/bans/mutate", (HttpContext http, BanMutateBody body) =>
+        {
+            if (body.Confirm != true) return Bad("需要二次确认");
+            long? expires = null;
+            if (body.ExpiresAtUtc is not null)
+            {
+                if (!EventTime.IsMatch(body.ExpiresAtUtc) || !DateTimeOffset.TryParse(body.ExpiresAtUtc,
+                    System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var time))
+                    return Bad("expiresAtUtc 须为带时区的 ISO8601 时间");
+                expires = time.ToUnixTimeSeconds();
+            }
+            if (body.ExpectedRevision is < 0 || body.Reason is { Length: > 1000 } || body.Reason?.Any(char.IsControl) == true)
+                return Bad("封禁参数无效");
+            return BanWrite(() =>
+            {
+                var result = data.MutateSecurityBan(new(body.Kind, body.Target, body.Action, body.Reason ?? "", expires, body.ExpectedRevision));
+                data.Audit.Append(new(DateTimeOffset.Now, Operator(http), "ban-" + body.Action, body.Target, body.Kind, true, "", "", "OK"));
+                return result;
+            });
         });
 
         // 2. 登录历史与副本通关流水（支撑仪表盘活跃、反作弊通关统计、异常雷达、作弊特征审查）

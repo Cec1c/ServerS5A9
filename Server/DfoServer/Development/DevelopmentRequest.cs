@@ -104,6 +104,7 @@ internal enum DevelopmentAction
 
 internal sealed partial record DevelopmentRequest(DevelopmentAction Action, string Account, string Name, int Primary, int Secondary)
 {
+    public int? ExpectedCharacterId { get; init; }
     public DevelopmentEventRequest? Event { get; init; }
     public string? WebTicket { get; init; }
     public uint WebTicketKey { get; init; }
@@ -182,6 +183,27 @@ internal sealed partial record DevelopmentRequest(DevelopmentAction Action, stri
     {
         if (string.IsNullOrWhiteSpace(line) || line.Length > 32768)
             throw new InvalidDataException(Usage);
+        // cid is removed before validating the ordinary command argument count; only grant commands accept it.
+        int conditionAt = line.LastIndexOf(" cid:", StringComparison.Ordinal);
+        if (conditionAt >= 0)
+        {
+            string command = line[..conditionAt];
+            var head = command.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            int verb = head.Length > 0 && head[0] == "account" ? 2 : 0;
+            if (head.Length > verb && head[verb] is "grant" or "set-grant" or "item")
+            {
+                if (!int.TryParse(line.AsSpan(conditionAt + 5), NumberStyles.None, CultureInfo.InvariantCulture, out int id) || id <= 0)
+                    throw new InvalidDataException("expectedCharacterId 必须为正整数");
+                var request = ParseCore(command, defaultAccount);
+                if (request.Args.Any(token => token.StartsWith("cid:", StringComparison.Ordinal))) throw new InvalidDataException("重复角色 ID 条件");
+                return request with { ExpectedCharacterId = id };
+            }
+        }
+        return ParseCore(line, defaultAccount);
+    }
+
+    static DevelopmentRequest ParseCore(string line, string defaultAccount)
+    {
         var tokens = line.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         int i = 0;
         string account = defaultAccount;

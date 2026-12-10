@@ -31,6 +31,7 @@ internal sealed record ServerOptions
     // Public self-service registration is opt-in and HTTPS-only.
     public int RegistrationPort { get; init; }
     public string? RegistrationCertificate { get; init; }
+    public bool AutoRegister { get; init; } = true;
     public int PacketHttpPort { get; init; }
     public string PvfPath { get; init; } = Path.Combine(AppContext.BaseDirectory, "Data", "Pvf", "Script.pvf");
     public string DataDirectory { get; init; } = Path.Combine(AppContext.BaseDirectory, "Data");
@@ -91,9 +92,19 @@ internal sealed record ServerOptions
     public bool RequireFiendwarKeyLease { get; init; }
     public string ProtocolVersion => "matched-client";
 
+    static bool OnOff(string value, string name) => value switch
+    {
+        "On" => true,
+        "Off" => false,
+        _ => throw new InvalidDataException(name + " 必须为 Off 或 On")
+    };
+
     public static ServerOptions Load(IReadOnlyDictionary<string, string>? arguments = null)
     {
         var value = new ServerOptions();
+        if ((arguments is null || !arguments.ContainsKey("--auto-register")) &&
+            Environment.GetEnvironmentVariable("S5A9_AUTO_REGISTER") is { } autoRegister)
+            value = value with { AutoRegister = OnOff(autoRegister, "S5A9_AUTO_REGISTER") };
         if ((arguments is null || !arguments.ContainsKey("--registration-port")) &&
             Environment.GetEnvironmentVariable("S5A9_REGISTRATION_PORT") is { } registrationPort)
             value = value with { RegistrationPort = Number(registrationPort, "S5A9_REGISTRATION_PORT") };
@@ -135,6 +146,7 @@ internal sealed record ServerOptions
                     "--gm-token" => value with { GmToken = GmTokenValue(argument, name) },
                     "--recharge-web-port" => value with { RechargeWebPort = Number(argument, name) },
                     "--registration-port" => value with { RegistrationPort = Number(argument, name) },
+                    "--auto-register" => value with { AutoRegister = OnOff(argument, name) },
                     "--registration-certificate" => value with { RegistrationCertificate = StoragePath(argument, name) },
                     "--packet-http-port" => value with { PacketHttpPort = Number(argument, name) },
                     "--pvf-path" => value with { PvfPath = StoragePath(argument, name) },

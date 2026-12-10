@@ -24,6 +24,11 @@ internal interface IGmWebData
     OnlineCharacterView[] Online();
     GmWebAccount[] Accounts();
     GmWebCharacter[]? Characters(string account);
+    object AdminMeta() => throw new InvalidOperationException("管理契约尚未装配");
+    object AdminDashboard() => throw new InvalidOperationException("管理概览尚未装配");
+    object AdminAccounts(string? query, bool? disabled, int page, int pageSize) => throw new InvalidOperationException("账号分页尚未装配");
+    object AdminCharacters(string? query, string? accountId, int page, int pageSize) => throw new InvalidOperationException("角色分页尚未装配");
+    object AdminQuests(string? query, string? category, int page, int pageSize) => new { items = Array.Empty<object>(), total = 0, page, pageSize, catalogAvailable = false };
     // 经服务进程内的开发 GM 执行器运行一行命令（与 --gm-port 同一入口，在线角色走原 owner 的在线提交路径）。
     string Command(string line);
     object ManageAccount(string operation, string account, string? password, long revision, bool? disabled) =>
@@ -43,6 +48,8 @@ internal interface IGmWebData
     bool Disconnect(string account) => false;
     // 金币邮件：走 MailboxService.Deliver，在线与离线都不需要小退。返回 "OK {json}" 或 "ERR 原因"。
     string DeliverGoldMail(string account, string name, uint gold, string text);
+    string DeliverGoldMail(string account, string name, uint gold, string text, int? expectedCharacterId) =>
+        expectedCharacterId.HasValue ? "ERR 固定角色发放尚未装配" : DeliverGoldMail(account, name, gold, text);
     // 邮件投递后提醒在线角色“新邮件”（只对正在游戏的该角色生效）。
     void NotifyMailArrived(string account, string name);
     // 物品图标（PNG，找不到客户端 ImagePacks2 或该物品无图标时为 null）与脚本预览（PVF 原始脚本字段）。
@@ -63,7 +70,8 @@ internal interface IGmWebData
     object SetPromotionEnabled(GameWorld.Items.PromotionScope scope, long expectedRevision, bool enabled) =>
         throw new InvalidOperationException("礼包配置控制尚未装配");
     object ReadSecurityBans() => new { updatedAtUtc = 0L, accounts = Array.Empty<object>(), ips = Array.Empty<object>(), cidrs = Array.Empty<object>() };
-    object SyncSecurityBans(DfoServer.Game.Auth.RuntimeBanSyncPayload payload) => throw new InvalidOperationException("封禁守卫尚未装配");
+    object SyncSecurityBans(DfoServer.Game.Auth.RuntimeBanSyncPayload payload, long? expectedRevision = null, bool preserveOmitted = false) => throw new InvalidOperationException("封禁守卫尚未装配");
+    object MutateSecurityBan(DfoServer.Game.Auth.RuntimeBanMutation change) => throw new InvalidOperationException("封禁守卫尚未装配");
     object ReadLoginHistory(string? account, int limit) => Array.Empty<object>();
     object ReadDungeonClears(string? account, int? characterId, long? fromUtc, long? toUtc, int limit) => Array.Empty<object>();
     object Broadcast(string style, string message, string sender, string title, string? target) => throw new InvalidOperationException("广播服务尚未装配");
@@ -155,6 +163,7 @@ internal static partial class GmWebServer
     {
         app.Use(CreateRequestBoundary(managementPort, clientPages, gmToken: gmToken));
         if (managementPort == 0) return;
+        MapAdmin(app, data);
         app.MapGet("/api/status", () => Results.Json(data.Status()));
         app.MapGet("/api/online", () => Results.Json(data.Online()));
         app.MapGet("/api/accounts", () => Results.Json(data.Accounts()));
@@ -337,13 +346,13 @@ internal static partial class GmWebServer
             if (b.Expire is < 1) return Bad("到期时间无效");
             if (b.Quality is < 1 or > 100) return Bad("品级要填 1-100（100 = 最上级）");
             if (GrantItemInvalid(data, b.ItemId, b.Upgrade, b.Amp, b.AmpAttribute, b.AmpLevel, out string ampToken) is { } badItem) return badItem;
-            return Run(http, data, "mail-item", b.Account, b.Name, $"account {b.Account} grant {b.Name} {b.ItemId} {b.Count} {b.Upgrade} {b.Refine} mail{(ampToken.Length == 0 ? "" : " " + ampToken)}{(b.Unseal == true ? " seal:open" : "")}{(b.Ability is null ? "" : " ability:" + b.Ability)}{(b.Quality is null ? "" : " quality:" + b.Quality)}{(b.ClearPeriod == true ? " period:off" : "")}{(b.Expire is null ? "" : " expire:" + b.Expire)}", null);
+            return Run(http, data, "mail-item", b.Account, b.Name, $"account {b.Account} grant {b.Name} {b.ItemId} {b.Count} {b.Upgrade} {b.Refine} mail{(ampToken.Length == 0 ? "" : " " + ampToken)}{(b.Unseal == true ? " seal:open" : "")}{(b.Ability is null ? "" : " ability:" + b.Ability)}{(b.Quality is null ? "" : " quality:" + b.Quality)}{(b.ClearPeriod == true ? " period:off" : "")}{(b.Expire is null ? "" : " expire:" + b.Expire)}", null, expectedCharacterId: b.ExpectedCharacterId);
         });
         app.MapPost("/api/mail/set", (HttpContext http, MailSetBody b) =>
         {
             if (Invalid(b.Account, b.Name, b.Confirm) is { } bad) return bad;
             if (b.SetIndex <= 0 || b.Upgrade is < 0 or > 31 || b.Refine is < 0 or > 99 || !ValidSetMembers(b.Members)) return Bad("套装参数无效");
-            return Run(http, data, "mail-set", b.Account, b.Name, $"account {b.Account} set-grant {b.Name} {b.SetIndex} {b.Upgrade} {b.Refine} mail members:{string.Join(',', b.Members!)}", null);
+            return Run(http, data, "mail-set", b.Account, b.Name, $"account {b.Account} set-grant {b.Name} {b.SetIndex} {b.Upgrade} {b.Refine} mail members:{string.Join(',', b.Members!)}", null, expectedCharacterId: b.ExpectedCharacterId);
         });
         app.MapPost("/api/mail/gold", (HttpContext http, MailGoldBody b) =>
         {
@@ -352,7 +361,7 @@ internal static partial class GmWebServer
             string text = string.IsNullOrWhiteSpace(b.Text) ? "开发GM发放金币" : b.Text.Trim();
             if (text.Length > 60 || text.Any(char.IsControl)) return Bad("邮件文字无效");
             return Run(http, data, "mail-gold", b.Account, b.Name, $"mail-gold {b.Account} {b.Name} {b.Gold}", null,
-                () => data.DeliverGoldMail(b.Account, b.Name, (uint)b.Gold, text));
+                () => data.DeliverGoldMail(b.Account, b.Name, (uint)b.Gold, text, b.ExpectedCharacterId), expectedCharacterId: b.ExpectedCharacterId);
         });
         // 全服公告：复用 GM notice 命令（标题固定「系统公告」、正文按 UTF-8 最多 600 字节），只投在线连接，不写库。
         app.MapPost("/api/notice", (HttpContext http, NoticeBody b) =>
@@ -897,9 +906,9 @@ internal static partial class GmWebServer
         };
     }
 
-    internal sealed record MailItemBody(string Account, string Name, int ItemId, int Count, int Upgrade, int Refine, string? Amp, bool? Confirm, bool? Unseal = null, int? Ability = null, bool? ClearPeriod = null, int? Expire = null, int? Quality = null, string? AmpAttribute = null, int? AmpLevel = null);
-    internal sealed record MailSetBody(string Account, string Name, int SetIndex, int Upgrade, int Refine, bool? Confirm, int[]? Members = null);
-    internal sealed record MailGoldBody(string Account, string Name, long Gold, string? Text, bool? Confirm);
+    internal sealed record MailItemBody(string Account, string Name, int ItemId, int Count, int Upgrade, int Refine, string? Amp, bool? Confirm, bool? Unseal = null, int? Ability = null, bool? ClearPeriod = null, int? Expire = null, int? Quality = null, string? AmpAttribute = null, int? AmpLevel = null, int? ExpectedCharacterId = null);
+    internal sealed record MailSetBody(string Account, string Name, int SetIndex, int Upgrade, int Refine, bool? Confirm, int[]? Members = null, int? ExpectedCharacterId = null);
+    internal sealed record MailGoldBody(string Account, string Name, long Gold, string? Text, bool? Confirm, int? ExpectedCharacterId = null);
     internal sealed record KickBody(string Account, string? Name, bool? Confirm);
     internal sealed record NoticeBody(string? Text, bool? Confirm);
     internal sealed record GoldBody(string Account, string Name, long Gold, bool? Confirm, string? Op = null);
@@ -1001,8 +1010,10 @@ internal static partial class GmWebServer
 
     // 执行写命令并审计：前后摘要取自只读命令（如钱包/概要），结果截断记录。
     static IResult Run(HttpContext http, IGmWebData data, string action, string account, string name, string command,
-        string? snapshot, Func<string>? execute = null)
+        string? snapshot, Func<string>? execute = null, int? expectedCharacterId = null)
     {
+        if (expectedCharacterId is <= 0) return Bad("expectedCharacterId 必须为正整数");
+        command = ExpectCharacter(command, expectedCharacterId);
         string before = snapshot is null ? "" : data.Command(snapshot);
         string result = execute is null ? data.Command(command) : execute();
         bool ok = result.StartsWith("OK ", StringComparison.Ordinal);
@@ -1015,6 +1026,8 @@ internal static partial class GmWebServer
     // "OK {json}" 返回 data，"OK 文本" 返回 text，"ERR …" 返回 400。
     internal static IResult Reply(string result, bool returned = false)
     {
+        if (result == "ERR " + Game.Characters.ExpectedCharacter.Mismatch)
+            return Results.Json(new { ok = false, code = "character_identity_mismatch", error = "角色身份已变更，请重新预览确认" }, statusCode: 409);
         if (result.StartsWith("OK ", StringComparison.Ordinal))
         {
             string body = result[3..];
@@ -1029,6 +1042,9 @@ internal static partial class GmWebServer
         }
         return Bad(result.StartsWith("ERR ", StringComparison.Ordinal) ? result[4..] : result);
     }
+
+    static string ExpectCharacter(string command, int? id) => id.HasValue
+        ? command + " cid:" + id.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : command;
 
     // 内嵌静态资源：只允许白名单文件名。
     static class Assets

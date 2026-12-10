@@ -18,6 +18,17 @@ jobs:
   dotnet-verify:
     name: .NET 10 Build & Architecture Check
     runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_DATABASE: s5a9_admin_test_ci
+          MARIADB_ROOT_PASSWORD: change_me
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s --health-timeout=5s --health-retries=10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -35,6 +46,11 @@ jobs:
 
       - name: Run ArchitectureCheck self-test
         run: dotnet run --project Tools/ArchitectureCheck/ArchitectureCheck.csproj -c Release --no-build
+
+      - name: Run admin API and registration self-tests
+        env:
+          S5A9_ADMIN_TEST_MARIADB: "Server=127.0.0.1;Port=3306;Database=s5a9_admin_test_ci;Uid=root;Pwd=change_me;"
+        run: dotnet ./Server/DfoServer/bin/Release/net10.0/DfoServer.dll --selftest-admin
 
       - name: Smoke-test CLI help and TCP test registry
         run: |

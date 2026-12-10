@@ -184,7 +184,7 @@ internal static class ServerRuntime
         // GM notice 的公告出口：与 GM 聊天帧注入共用在线连接目录，帧内编码由 ServerNoticePackets 负责。
         var noticeSender = new GmNoticeSender(online);
         var authenticationRepository = new AuthenticationRepository(Path.Combine(options.DataDirectory, "game.db"));
-        var accounts = new AuthenticationService(authenticationRepository);
+        var accounts = new AuthenticationService(authenticationRepository, autoRegister: options.AutoRegister);
         accounts.EnsureDevelopmentAccount();
         var publicRegistration = options.RegistrationPort == 0 ? null :
             new RegistrationService(accounts, authenticationRepository, owners);
@@ -1265,6 +1265,7 @@ internal static class ServerRuntime
         if (geometryFallbackReasons.Count != 0)
             log.Write("resource_warning", new { Source = "Display geometry overlay", State = "native-fallback", Reasons = geometryFallbackReasons.ToArray() });
         log.Write("startup", new { Stage = "Common map geometry capability", State = "complete", Maps = geometrySignatures.Count });
+        string adminPvfChecksum = options.GmWebPort == 0 ? "" : pvf.ComputeSha256();
         Func<PacketCapture?, CancellationToken, Task> gmWeb = (capture, stop) => GmWebServer.RunWithRechargeAsync(options.GmWebPort, options.RechargeWebPort,
             new GmWebData(options, startedAt, online, new GmAccountDirectory(Path.Combine(options.DataDirectory, "game.db")),
                 DevelopmentCommand, mailbox, itemResources.GoldLimits,
@@ -1275,7 +1276,7 @@ internal static class ServerRuntime
                 new GmProgressManagement(repository, owners, pvpRatingCatalog),
                 new GmSocialManagement(repository, repository, owners, guildNpcCatalog, marriageCatalog, itemResources.Items, guildManagement.Publish),
                 raidStartConfiguration, new GmAppearanceManagement(repository, owners, itemResources.Items, itemResources.Skins, itemResources.GoldLimits, itemResources.EpicPieces),
-                banGuard, telemetryStore, noticeSender, repository, owners), stop, capture, options,
+                banGuard, telemetryStore, noticeSender, repository, owners, adminPvfChecksum, partyRelay, developmentCatalog), stop, capture, options,
                 available => { rechargeWebAvailable = available; webReady.TrySetResult(); },
                 error => log.Write("client_web_failed", new { Address = options.ListenAddress, Port = options.RechargeWebPort,
                     Reason = error.GetType().Name, error.Message, Continuing = "Game listeners remain enabled" }),

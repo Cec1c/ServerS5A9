@@ -17,6 +17,7 @@ internal enum ServerCommandKind
     SelfTest,
     SelfTestCore,
     SelfTestRegistration,
+    SelfTestAdmin,
     TcpTest,
     TcpTestList,
     Gm,
@@ -45,6 +46,7 @@ internal sealed record ServerCommand(ServerCommandKind Kind, string[] Arguments,
           --gm-web-port <端口>       GM网页端口，使用服务端监听地址，默认0（关闭）
           --gm-token <令牌>          GM网页令牌门；配置后远端凭 X-GM-Token/Cookie/查询串k访问，未配置时仅本机；等价环境变量 S5A9_GM_TOKEN
           --recharge-web-port <端口> 客户端网页及充值端口，默认23104；绑定失败不阻止游戏启动
+          --auto-register <On|Off>   未知账号首次登录自动建号，默认 On；等价 S5A9_AUTO_REGISTER
           --registration-port <端口> HTTPS注册端口，默认0（关闭）；可由S5A9_REGISTRATION_PORT配置
           --registration-certificate <PFX> HTTPS注册PKCS#12证书；可由S5A9_REGISTRATION_CERTIFICATE配置
           --packet-http-port <端口>  本机只读包记录 HTTP 端口，默认 0（关闭）
@@ -86,6 +88,7 @@ internal sealed record ServerCommand(ServerCommandKind Kind, string[] Arguments,
           --adventure-weekly <Off|Slots|Full> 每周地下城信息下发，默认 Slots（721/720），Full 另发719
           --packet-capture [目录]    启动并记录应用层帧
           --selftest-core            基础自测，无需 PVF
+          --selftest-admin           管理 API / 幂等 / 自动注册定向自测，无需 PVF
           --selftest-registration     注册 HTTPS / 共享数据库定向自测
           --selftest-map-geometry-golden <world> <PVF> <向量文件> 离线导出完整副本几何闭包，不访问数据库或监听
           --selftest-map-geometry-interop <world> <PVF> <自测EXE> <向量文件> 隔离HTTP与客户端几何交叉自测
@@ -133,7 +136,7 @@ internal sealed record ServerCommand(ServerCommandKind Kind, string[] Arguments,
         var options = new Dictionary<string, string>(StringComparer.Ordinal);
         while (index < args.Length && args[index] is "--server-ip" or "--listen-ip" or
             "--channel-port" or "--game-port" or "--native-port" or "--channel-entry-port-base" or "--gm-port" or "--gm-web-port" or "--gm-token" or "--packet-http-port" or "--session-ttl" or "--log-dir" or "--file-logs" or "--resources-dir" or "--launcher-session" or "--logical-root" or "--display-world-path" or
-            "--dungeon-entry-probe" or "--auction-probe" or "--auction-seed" or "--teleport-potion-gates" or "--adventure-weekly" or "--promotion-page" or "--epic-road-2019" or "--epic-road-2019-simulated-drops" or "--town-jump" or "--pc-room" or "--party-relay" or "--party-relay-mode" or "--party-relay-endpoint" or "--party-relay-control-timeout-ms" or "--party-relay-base-port" or "--party-relay-pool" or "--party-relay-rebind-timeout" or "--public-address" or "--hosted-dungeon-eligibility" or "--hosted-dungeon-eligibility-host" or "--battle-pass-season" or "--battle-pass-start" or "--recharge-web-port" or "--registration-port" or "--registration-certificate" or "--pvf-path" or "--data-dir" or "--storage-provider" or "--mariadb-connection-string" or "--mariadb-schema-check")
+            "--dungeon-entry-probe" or "--auction-probe" or "--auction-seed" or "--teleport-potion-gates" or "--adventure-weekly" or "--promotion-page" or "--epic-road-2019" or "--epic-road-2019-simulated-drops" or "--town-jump" or "--pc-room" or "--party-relay" or "--party-relay-mode" or "--party-relay-endpoint" or "--party-relay-control-timeout-ms" or "--party-relay-base-port" or "--party-relay-pool" or "--party-relay-rebind-timeout" or "--public-address" or "--hosted-dungeon-eligibility" or "--hosted-dungeon-eligibility-host" or "--battle-pass-season" or "--battle-pass-start" or "--recharge-web-port" or "--auto-register" or "--registration-port" or "--registration-certificate" or "--pvf-path" or "--data-dir" or "--storage-provider" or "--mariadb-connection-string" or "--mariadb-schema-check")
         {
             string name = args[index++];
             if (index == args.Length || string.IsNullOrWhiteSpace(args[index]) || args[index].StartsWith("--", StringComparison.Ordinal))
@@ -160,6 +163,7 @@ internal sealed record ServerCommand(ServerCommandKind Kind, string[] Arguments,
             "--scan-quests" => (ServerCommandKind.ScanQuests, 0),
             "--inspect-jianying" => (ServerCommandKind.InspectPreparation, 0),
             "--selftest-core" => (ServerCommandKind.SelfTestCore, 0),
+            "--selftest-admin" => (ServerCommandKind.SelfTestAdmin, 0),
             "--selftest-registration" => (ServerCommandKind.SelfTestRegistration, 0),
             "--selftest" => (ServerCommandKind.SelfTest, 0),
             "--selftest-tcp" => (ServerCommandKind.TcpTest, -1),

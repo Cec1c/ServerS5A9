@@ -22,9 +22,9 @@ internal static partial class GmWebServer
     internal sealed record ClearBody(string Account, string Name, int Container, bool? ReturnFirst, bool? Confirm);
     // Force=true：GM 强制删除，不校验未领取附件/金币与是否过期（默认 false 保持收件箱规则）。
     internal sealed record DeleteMailBody(string Account, string Name, uint[]? Ids, bool? All, bool? ReturnFirst, bool? Confirm, bool? Force = null);
-    internal sealed record DirectItemBody(string Account, string Name, int ItemId, int Count, int Upgrade, int Refine, string? Amp, bool? ReturnFirst, bool? Confirm, bool? Unseal = null, int? Ability = null, bool? ClearPeriod = null, int? Expire = null, int? Quality = null);
+    internal sealed record DirectItemBody(string Account, string Name, int ItemId, int Count, int Upgrade, int Refine, string? Amp, bool? ReturnFirst, bool? Confirm, bool? Unseal = null, int? Ability = null, bool? ClearPeriod = null, int? Expire = null, int? Quality = null, int? ExpectedCharacterId = null);
     internal sealed record ItemEditBody(string Account, string Name, int List, int Slot, long Uid, int? Upgrade, int? Refine, string? Amp, int? Ability, int? Count, bool? ClearPeriod, bool? ReturnFirst, bool? Confirm, int? Expire = null);
-    internal sealed record DirectSetBody(string Account, string Name, int SetIndex, int Upgrade, int Refine, bool? ReturnFirst, bool? Confirm, int[]? Members = null);
+    internal sealed record DirectSetBody(string Account, string Name, int SetIndex, int Upgrade, int Refine, bool? ReturnFirst, bool? Confirm, int[]? Members = null, int? ExpectedCharacterId = null);
     internal sealed record QuickItem(int Id, string? Label, int Count, int Upgrade, int Refine);
     internal sealed record QuickItemsBody(QuickItem[]? Items, bool? Confirm);
     internal sealed record RenameBody(string Account, string Name, string NewName, bool? ReturnFirst, bool? Confirm);
@@ -88,7 +88,7 @@ internal static partial class GmWebServer
             if (b.Expire is < 1) return Bad("到期时间无效");
             if (b.Quality is < 1 or > 100) return Bad("品级要填 1-100（100 = 最上级）");
             return await RunReturning(http, data, "direct-item", b.Account, b.Name,
-                $"account {b.Account} grant {b.Name} {b.ItemId} {b.Count} {b.Upgrade} {b.Refine} direct{(b.Amp is null ? "" : " " + b.Amp)}{(b.Unseal == true ? " seal:open" : "")}{(b.Ability is null ? "" : " ability:" + b.Ability)}{(b.Quality is null ? "" : " quality:" + b.Quality)}{(b.ClearPeriod == true ? " period:off" : "")}{(b.Expire is null ? "" : " expire:" + b.Expire)}", b.ReturnFirst == true);
+                $"account {b.Account} grant {b.Name} {b.ItemId} {b.Count} {b.Upgrade} {b.Refine} direct{(b.Amp is null ? "" : " " + b.Amp)}{(b.Unseal == true ? " seal:open" : "")}{(b.Ability is null ? "" : " ability:" + b.Ability)}{(b.Quality is null ? "" : " quality:" + b.Quality)}{(b.ClearPeriod == true ? " period:off" : "")}{(b.Expire is null ? "" : " expire:" + b.Expire)}", b.ReturnFirst == true, expectedCharacterId: b.ExpectedCharacterId);
         });
         app.MapPost("/api/items/edit", async (HttpContext http, ItemEditBody b) =>
         {
@@ -113,7 +113,7 @@ internal static partial class GmWebServer
         {
             if (Invalid(b.Account, b.Name, b.Confirm) is { } bad) return bad;
             if (b.SetIndex <= 0 || b.Upgrade is < 0 or > 31 || b.Refine is < 0 or > 99 || !ValidSetMembers(b.Members)) return Bad("套装参数无效");
-            return await RunReturning(http, data, "direct-set", b.Account, b.Name, $"account {b.Account} set-grant {b.Name} {b.SetIndex} {b.Upgrade} {b.Refine} direct members:{string.Join(',', b.Members!)}", b.ReturnFirst == true);
+            return await RunReturning(http, data, "direct-set", b.Account, b.Name, $"account {b.Account} set-grant {b.Name} {b.SetIndex} {b.Upgrade} {b.Refine} direct members:{string.Join(',', b.Members!)}", b.ReturnFirst == true, expectedCharacterId: b.ExpectedCharacterId);
         });
 
         app.MapPost("/api/characters/rename", async (HttpContext http, RenameBody b) =>
@@ -252,8 +252,10 @@ internal static partial class GmWebServer
     }
 
     // 命令层拒绝在游戏中的角色时：returnFirst=true 才先强制小退再重试一次；否则原样返回提示。两步都写入审计。
-    static async Task<IResult> RunReturning(HttpContext http, IGmWebData data, string action, string account, string name, string command, bool returnFirst, string? snapshot = null)
+    static async Task<IResult> RunReturning(HttpContext http, IGmWebData data, string action, string account, string name, string command, bool returnFirst, string? snapshot = null, int? expectedCharacterId = null)
     {
+        if (expectedCharacterId is <= 0) return Bad("expectedCharacterId 必须为正整数");
+        command = ExpectCharacter(command, expectedCharacterId);
         string before = snapshot is null ? "" : data.Command(snapshot);
         string result = data.Command(command);
         string note = "";

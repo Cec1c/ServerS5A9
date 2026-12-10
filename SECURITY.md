@@ -21,13 +21,15 @@
 
 1. **处理默认开发账号与自动注册策略**
    - `Server/DfoServer/Game/Auth/LoginCredentials.cs` 与 `AuthenticationService.cs` 默认保留开发账号 `10000` 及其演示口令摘要，且 `VerifyOrCreateLogin` 支持未知账号首次登录自动创建。
-   - 公开运行前必须评估并禁用/改密默认开发账号，并根据运营策略决定是否收紧登录自动建号或改用独立 HTTPS 注册通道（`--registration-port` + `--registration-certificate`）。
+   - 公网服设置 `S5A9_AUTO_REGISTER=Off`（或 `--auto-register Off`），禁止未知账号在游戏首次登录时自动建号。默认 `On` 保留原有行为；显式 CLI 优先于环境变量。
+   - `Off` 保留已有账号登录与独立 HTTPS `POST /api/register`（`--registration-port` + `--registration-certificate`）显式注册。开发账号初始化仍会执行；公开运行前必须单独禁用/改密默认开发账号。
 2. **隔离客户端内嵌网页与虚拟充值端口（`23104`）**
    - `--recharge-web-port` 取值必须为 `1..65535`（默认 `23104`），同时承载游戏内嵌客户端页面与虚拟点券/黑钻模拟页（不连接真实第三方支付）。
    - `docker-compose.yml` 默认仅将该端口绑定于宿主机 `127.0.0.1`；公网部署请保持本机隔离或置于受控反向代理/防火墙白名单之后，切勿直接对 `0.0.0.0` 暴露虚拟充值端点。
 3. **严格保护 `/api/*` 管理接口（供 PurpleMagic 对接）**
    - 旧版内嵌 `/gm/*` 网页已剥离归档至 `archive/legacy-gmweb/`。`--gm-port`（仅本机）与 `--gm-web-port` 默认均为 `0`（关闭）。
    - 如需接入 **[Cec1c/PurpleMagic](https://github.com/Cec1c/PurpleMagic)** 等外部管理工具，必须通过环境变量 `S5A9_GM_TOKEN` 配置高强度随机令牌（8–128 位 URL 安全字符），且保持 `docker-compose.yml` 仅绑定 `127.0.0.1`、经由 SSH 隧道 / VPN / HTTPS 反向代理访问。
+   - `/api/admin/v1/*` 沿用现有管理鉴权；写请求的 `Idempotency-Key` 在鉴权后处理，仅提供当前进程、完成后 15 分钟内的去重。重启、跨实例或 TTL 到期后重试须核对资产/邮件状态；详细错误码与限制见 [管理 API v1 契约](docs/ADMIN_API_V1.md)。
 4. **管理扩展模块密钥注入**
    - 啄木鸟 GM 复审密钥（`DFO_WOODPECKER_GM_KEY`，64 位十六进制）、名望令牌密钥（`DFO_FAME_TOKEN_SECRET`）与 HTTPS 注册证书口令（`S5A9_REGISTRATION_CERT_PASSWORD`）一律通过 `.env`（严禁提交 Git）或系统密钥文件注入。
 5. **MariaDB 最小权限与内网隔离**

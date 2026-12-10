@@ -26,6 +26,19 @@ public sealed class PvfArchive : IDisposable
     public int CachedChunks => chunks.Count;
     public long CachedChunkBytes => chunks.Bytes;
     public long CachedTextBytes => texts.Bytes;
+    // Hash the opened archive, including memory-backed archives, rather than reopening a possibly replaced path.
+    public string ComputeSha256()
+    {
+        EnsureOpen();
+        using var hash = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
+        for (int offset = 0; offset < source.Length;)
+        {
+            int count = (int)Math.Min(1024 * 1024, source.Length - offset);
+            hash.AppendData(source.Read(offset, count));
+            offset = checked(offset + count);
+        }
+        return Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant();
+    }
     public IEnumerable<PvfFile> Files
     {
         get

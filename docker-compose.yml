@@ -62,6 +62,7 @@ services:
       TZ: ${TZ:-Asia/Shanghai}
       S5A9_CONTAINER_ROLE: server
       S5A9_STORAGE_PROVIDER: MariaDb
+      S5A9_AUTO_REGISTER: ${S5A9_AUTO_REGISTER:-On}
       S5A9_MARIADB_SCHEMA_CHECK: ${S5A9_MARIADB_SCHEMA_CHECK:-AutoInit}
       MARIADB_HOST: mariadb
       MARIADB_PORT: "3306"

@@ -151,7 +151,7 @@ internal static class DevelopmentGmExtendedTests
             TestCheck.That(Answer("currency Other vault-gold add 5").StartsWith("OK ") && Load().Inventory.AccountCargo.Gold == 1005, "金库金币增量写入");
         }
         var template = resources.Items.Get(18400);
-        TestCheck.That(Answer("grant Other 18400 2 5 0 direct").StartsWith("OK "), "装备直接入包");
+        TestCheck.That(Json(Answer("grant Other 18400 2 5 0 direct cid:" + Load().Id)).GetProperty("characterId").GetInt32() == Load().Id, "固定角色装备直接入包回执");
         var granted = Load().Inventory.Items.Where(item => item.Core.ItemId == 18400).ToArray();
         TestCheck.That(granted.Length == 2 && granted.All(item => (item.Core.Attr & 31) == 5 && item.Uid > 0), "直接入包保留强化和独立UID");
         var medalInfo = Json(Answer("item-info 100380058"));
@@ -217,7 +217,7 @@ internal static class DevelopmentGmExtendedTests
         TestCheck.That(ampAnswer.StartsWith("OK "), "增幅装备直接入包：" + ampAnswer);
         var amplified = Load().Inventory.Items.Single(item => item.Core.ItemId == 18400 && item.Core.AmplifyType == 3);
         TestCheck.That((amplified.Core.Attr & 31) == 6 && amplified.Core.AmplifyValue == 120, "增幅等级写入Attr低五位，类型与异次元值写入核心");
-        TestCheck.That(Answer("grant Other 18400 1 4 0 mail amp:2:50").StartsWith("OK "), "增幅装备经邮件发放");
+        TestCheck.That(Json(Answer("grant Other 18400 1 4 0 mail amp:2:50 cid:" + Load().Id)).GetProperty("characterId").GetInt32() == Load().Id, "固定角色增幅装备邮件回执");
         TestCheck.That(new[] { "grant Other 3175 1 0 0 mail amp:1:5", "grant Other 18400 1 0 0 mail amp:5:5", "grant Other 18400 1 0 0 mail amp:1:0",
             "grant Other 18400 1 0 0 mail amp:0:0", "grant Other 18400 1 0 0 mail amp1:3" }.All(line => Answer(line).StartsWith("ERR ")), "增幅参数与非装备拒绝");
         string amplifiedRef = (int)amplified.Position.List + ":" + amplified.Position.Index + ":" + amplified.Uid;
@@ -287,12 +287,14 @@ internal static class DevelopmentGmExtendedTests
             string unchanged = f.Snapshot();
             foreach (string invalid in new[] { "", " members:18400,18400", " members:18400,3175", members + ",2147483647" })
                 TestCheck.That(Answer("set-grant Other " + set.Key + " 3 0 direct" + invalid).StartsWith("ERR ") && f.Snapshot() == unchanged, "套装成员缺失、重复、错属或未知时整套拒绝且资产保持");
-            var result = Json(Answer("set-grant Other " + set.Key + " 3 0 direct" + members));
+            var result = Json(Answer("set-grant Other " + set.Key + " 3 0 direct" + members + " cid:" + Load().Id));
+            TestCheck.That(result.GetProperty("characterId").GetInt32() == Load().Id, "固定角色套装直发回执");
             var pieces = result.GetProperty("items").EnumerateArray().Select(row => row.GetProperty("id").GetInt32()).ToArray();
             var bag = Load().Inventory.Items;
             TestCheck.That(pieces.Length >= 2 && pieces.All(id => bag.Count(item => item.Core.ItemId == id) == 1) &&
                 bag.Where(item => pieces.Contains(item.Core.ItemId) && item.Core.Kind == ItemKind.Equipment).All(item => (item.Core.Attr & 31) == 3), "整套直接入包每部位一件，强化只作用于普通装备");
-            var setMail = Json(Answer("set-grant Other " + set.Key + " 0 0 mail amp:1:40" + members));
+            var setMail = Json(Answer("set-grant Other " + set.Key + " 0 0 mail amp:1:40" + members + " cid:" + Load().Id));
+            TestCheck.That(setMail.GetProperty("characterId").GetInt32() == Load().Id, "固定角色套装邮件原子回执");
             TestCheck.That(setMail.GetProperty("mails").GetArrayLength() == (pieces.Length + 9) / 10 && !setMail.GetProperty("partial").GetBoolean(), "整套邮件发放（每封至多10件）");
         }
         else TestCheck.That(false, "资源中应存在可发放的套装");

@@ -9,14 +9,16 @@ public sealed class AuthenticationService : ILoginAuthenticator
     const int SaltSize = 16, HashSize = 32, DefaultIterations = 120000;
     readonly IAccountCredentialStore store;
     readonly int iterations;
+    readonly bool autoRegister;
 
-    public AuthenticationService(IAccountCredentialStore store, int iterations = DefaultIterations)
+    public AuthenticationService(IAccountCredentialStore store, int iterations = DefaultIterations, bool autoRegister = true)
     {
         ArgumentNullException.ThrowIfNull(store);
         if (iterations < 100000)
             throw new ArgumentOutOfRangeException(nameof(iterations));
         this.store = store;
         this.iterations = iterations;
+        this.autoRegister = autoRegister;
     }
 
     public void Create(string accountId, string password)
@@ -43,6 +45,8 @@ public sealed class AuthenticationService : ILoginAuthenticator
         var stored = store.Find(account);
         if (stored is null)
         {
+            if (!autoRegister)
+                return AuthenticationResult.Rejected(AuthenticationFailure.InvalidCredentials);
             // 耗时派生不持有数据库连接/写锁；冲突后必须重新读取并验证胜出的持久凭据。
             store.TryCreate(account, Derive(digest));
             stored = store.Find(account);

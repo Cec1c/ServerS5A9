@@ -23,6 +23,7 @@ internal static partial class DevelopmentGm
     static string SendItem(DevelopmentRequest request, MailboxService mailbox, ItemCatalog items)
     {
         var recipient = mailbox.FindRecipient(request.Name);
+        ExpectedCharacter.Require(request.ExpectedCharacterId, recipient is not null && recipient.Account == request.Account ? recipient.Id : null);
         if (recipient is null || recipient.Account != request.Account)
             throw new InvalidDataException("角色不存在或不属于该账号");
         var template = items.Get(request.Primary);
@@ -43,18 +44,22 @@ internal static partial class DevelopmentGm
         long expires = Math.Min(created + 15 * 86400, attachments.Where(item => item.ExpireTime > 0)
             .Select(item => (long)item.ExpireTime).DefaultIfEmpty(long.MaxValue).Min());
         var result = mailbox.Deliver(new("gm:" + Guid.NewGuid().ToString("N"), recipient, "开发GM",
-            "开发GM发放：道具 " + request.Primary + "，数量 " + request.Secondary + (request.Upgrade == 0 ? "" : "，强化 +" + request.Upgrade) + "。", 0, attachments, created, expires));
+            "开发GM发放：道具 " + request.Primary + "，数量 " + request.Secondary + (request.Upgrade == 0 ? "" : "，强化 +" + request.Upgrade) + "。", 0, attachments, created, expires)
+            { ExpectedCharacterId = request.ExpectedCharacterId });
+        if (result.Error == MailboxError.CharacterIdMismatch) throw new InvalidDataException(ExpectedCharacter.Mismatch);
         if (!result.Accepted)
             throw new InvalidDataException("该道具无法通过实体邮件发放：" + result.Error);
         return "OK " + recipient.Name + " id=" + recipient.Id + " item=" + request.Primary + " count=" + request.Secondary + (request.Upgrade == 0 ? "" : " upgrade=" + request.Upgrade) +
             " mail=" + result.MailId + " 已发送到该角色邮箱，重新选择角色后领取。";
     }
 
-    static Character LoadByName(ICharacterRepository repository, AccountOwners.Lease owner, string name)
+    static Character LoadByName(ICharacterRepository repository, AccountOwners.Lease owner, string name, long? expectedCharacterId = null)
     {
-        var slot = repository.ListRoster(owner).SingleOrDefault(row => string.Equals(row.Name, name, StringComparison.OrdinalIgnoreCase))?.Slot
-            ?? throw new InvalidDataException("角色不存在或不属于该账号");
-        return repository.LoadCharacter(owner, slot);
+        var entry = repository.ListRoster(owner).SingleOrDefault(row => string.Equals(row.Name, name, StringComparison.OrdinalIgnoreCase));
+        ExpectedCharacter.Require(expectedCharacterId, entry?.Id);
+        var character = repository.LoadCharacter(owner, entry?.Slot ?? throw new InvalidDataException("角色不存在或不属于该账号"));
+        ExpectedCharacter.Require(expectedCharacterId, character.Id);
+        return character;
     }
 
     static ItemTemplate? TryTemplate(ItemCatalog? items, int id)

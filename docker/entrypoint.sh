@@ -61,6 +61,7 @@ ARGS=(
   --game-port "${S5A9_GAME_PORT:-23101}"
   --native-port "${S5A9_NATIVE_PORT:-23106}"
   --channel-entry-port-base "${S5A9_CHANNEL_ENTRY_PORT_BASE:-23300}"
+  --auto-register "${S5A9_AUTO_REGISTER:-On}"
   --gm-port "${S5A9_GM_PORT:-0}"
   --gm-web-port "${S5A9_GM_WEB_PORT:-0}"
   --recharge-web-port "${S5A9_RECHARGE_WEB_PORT:-23104}"

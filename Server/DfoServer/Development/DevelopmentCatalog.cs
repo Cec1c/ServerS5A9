@@ -267,6 +267,22 @@ internal sealed partial class DevelopmentCatalog(PvfArchive pvf, ItemResources r
     public DfoServer.GameWorld.Quests.TitleCatalog Titles => titleParts.Value.Catalog;
     public DfoServer.Game.Titles.TitleAchievementService TitleService => titleParts.Value.Service;
     public QuestCatalog Quests => quests ?? throw new InvalidOperationException("任务资源未装配");
+
+    public bool HasQuestCatalog => quests is not null;
+
+    public object GlobalQuests(string? query, string? category, int page, int pageSize)
+    {
+        string keyword = (query ?? "").Trim();
+        var rows = (quests?.All ?? []).Select(quest => new
+        {
+            id = quest.Id, name = QuestName(quest.Id), grade = quest.Grade?.Trim('[', ']') ?? "",
+            category = DevelopmentGm.QuestCategory(quest.Grade), minLevel = quest.MinimumLevel
+        }).Where(row => (string.IsNullOrEmpty(category) || category == "*" || row.category == category) && (keyword.Length == 0 || row.id.ToString(System.Globalization.CultureInfo.InvariantCulture) == keyword ||
+            row.name.Contains(keyword, StringComparison.OrdinalIgnoreCase))).OrderBy(row => row.minLevel).ThenBy(row => row.id).ToArray();
+        long offset = ((long)page - 1) * pageSize;
+        return new { items = offset >= rows.Length ? [] : rows.Skip((int)offset).Take(pageSize).ToArray(),
+            total = rows.Length, page, pageSize, catalogAvailable = quests is not null };
+    }
     public static string JobTag(byte job) => job < JobNames.Length ? "[" + JobNames[job] + "]" : "";
 
     readonly Lazy<ImmutableDictionary<byte, DfoServer.GameWorld.Characters.CharacterGrowthOptions>> growthOptions = new(() =>
