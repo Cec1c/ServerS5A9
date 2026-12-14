@@ -672,6 +672,7 @@ internal static class TcpRegressionTests
         ("cargo", CargoTcpTests.RunAsync),
         ("cargo-purchase", CargoPurchaseTcpTests.RunAsync),
         ("shop", ShopTcpTests.RunAsync),
+        ("open-shop-deadlines", OpenShopDeadlineTests.RunAsync),
         ("anton-entry-material", ShopTcpTests.RunAntonEntryMaterialAsync),
         ("cash-shop", CashShopTcpTests.RunAsync),
         ("privilege-service", CashShopTcpTests.PrivilegeAsync),

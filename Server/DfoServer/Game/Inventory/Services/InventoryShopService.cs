@@ -16,6 +16,33 @@ internal sealed class InventoryShopService(ItemCatalog catalog, NpcShopCatalog s
     public bool EpicRoadAvailable { get; } = epicRoadAvailable;
     static readonly int[] CubeItemIds = [3033, 3034, 3035, 3036, 3037, 3262];
 
+    // 按商店、道具、PVF 原截止秒数三者核对。新日期或新增限时规则不沿用旧活动兼容。
+    internal static bool RestoreShopDeadline(int shopId, ItemTemplate template)
+    {
+        if (template.Expiration is not { AbsoluteTime: > 0, Days: 0, DailyDelete: 0, WeeklyDeleteDay: null })
+            return false;
+        return (shopId, template.Id, template.Expiration.AbsoluteTime) switch
+        {
+            // 强者之路两处卡西利亚斯，2019-11-28。
+            (400000084 or 400000086, 490013014 or 490013015 or >= 490013018 and <= 490013022 or
+                490013024 or 490013027 or 490013029 or 490013067 or 490013315 or 490013316 or 490013317, 1574892000) => true,
+            // 南瓜球的奇怪增幅器及攻坚商店权能碎片礼盒，2020-02-20。
+            (400000099, 490013820 or 490014155 or 490014156 or 490014157, 1582149600) => true,
+            (276, 490014158, 1582149600) => true,
+            // 魔界大战英雄频道无间者伊奇及诺兰的太初碎片，2020-03-19。
+            (400000102, 490014135 or 490014136, 1584568800) => true,
+            (400000097, 490705286, 1584568800) => true,
+            // 诺兰的谋略战和新春兑换，2020-04-09。490013956 的周删除保持原样。
+            (400000097, 490013680 or 490013951 or 490013952 or 490013954 or 490013955 or 490013957 or
+                490013967 or 490013968 or 490013972 or 490013976 or 490705421 or 490705422 or 490705424 or 490705437,
+                1586383200) => true,
+            // 五陵怀隐，2020-07-01。
+            (400000072, 490013496 or >= 490013502 and <= 490013508 or 490013510 or 490013519 or
+                >= 490013522 and <= 490013527 or 490013600 or 490013601, 1593554400) => true,
+            _ => false
+        };
+    }
+
     public InventoryResult Buy(Character character, BuyItemRequest request, out ShopPurchaseReceipt? receipt, DateTimeOffset? utcNow = null,
         InventoryEventPrecondition? requiredEvent = null)
     {
@@ -105,16 +132,20 @@ internal sealed class InventoryShopService(ItemCatalog catalog, NpcShopCatalog s
             shops.Shops.TryGetValue(request.ShopId, out var boughtShop) && boughtShop.NpcId == EpicExchangeCatalog.MerchantNpcId;
         bool frameOrigin = request.ItemId == 490013316 && template.Kind == ItemKind.Consumable &&
             Strongway2019ShopRules.Handles(request.ShopId) && requiredEvent?.Schedule.EventId == ServerEventService.Strongway2019Id;
+        // 资格、材料、次数和价格已通过校验。只给本店本次新建的商品及购买回执处理旧截止日。
+        bool restoreDate = RestoreShopDeadline(request.ShopId, template);
         var grant = frameOrigin
             ? InventoryRewardGrantService.TryGrantItems(character with { Inventory = paid },
-                [new(0, default, InventoryRewardGrantService.Create(template, count, now) with { Strongway2019FrameOrigin = new(1) })],
+                [new(0, default, InventoryRewardGrantService.Create(template, count, now, shopExpiration: restoreDate)
+                    with { Strongway2019FrameOrigin = new(1) })],
                 catalog, goldLimits, pieces, now)
             : exchangeOrigin
             ? InventoryRewardGrantService.TryGrantItems(character with { Inventory = paid },
                 [new(0, new(InventoryListType.Main, 0),
                     InventoryRewardGrantService.Create(template, utcNow: now) with { Extension119 = 0x01 })],
                 catalog, goldLimits, pieces, now)
-            : InventoryRewardGrantService.TryGrantBatch(character with { Inventory = paid }, [new(request.ItemId, count)], catalog, goldLimits, pieces, now);
+            : InventoryRewardGrantService.TryGrantBatch(character with { Inventory = paid }, [new(request.ItemId, count)],
+                catalog, goldLimits, pieces, now, shopExpiration: restoreDate);
         if (!grant.Accepted)
             return InventoryResult.Reject(grant.Error == 19 ? (ushort)17 : (ushort)4);
         after = grant.Plan!.After;
@@ -128,7 +159,7 @@ internal sealed class InventoryShopService(ItemCatalog catalog, NpcShopCatalog s
                 throw new InvalidDataException("账号材料购买未形成完整到账增量");
             // ACK21仍带本次购入核心以更新购买计数；FFFF不占用Main实体，余额沿563发布。
             position = new(InventoryListType.Main, -1);
-            receivedCore = InventoryRewardGrantService.Create(template, count, now);
+            receivedCore = InventoryRewardGrantService.Create(template, count, now, shopExpiration: restoreDate);
         }
         else
         {

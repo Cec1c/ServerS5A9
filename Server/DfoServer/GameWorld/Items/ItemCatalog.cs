@@ -123,6 +123,11 @@ internal sealed partial class ItemCatalog
         talismanPool = new(BuildTalismanPool);
     }
 
+    // 仅兼容首期强者之路匹配奖励的旧固定删除日，不重写库存或邮件中的旧实例。
+    internal static ItemExpiration RestoreMatchingBoxDeadline(int id, ItemExpiration expiration) =>
+        id == 490012737 && expiration is { AbsoluteTime: 1574892000, Days: 0, DailyDelete: 0, WeeklyDeleteDay: null }
+            ? expiration with { AbsoluteTime = ItemExpiration.MaximumUnixTime } : expiration;
+
     public ItemTemplate Get(int id) => Get(id, null);
     // 事务中的任务条件只查询已经在规划阶段装载的不可变事实，不触发PVF读取。
     public bool TryGetLoaded(int id, [NotNullWhen(true)] out ItemTemplate? template) => templates.TryGetValue(id, out template);
@@ -712,7 +717,7 @@ internal sealed partial class ItemCatalog
             cargoTarget = 120;
         var accountTrade = !isEquipment && StackableTradeLimitDeclaration.Read(text) is { } declaration &&
             declaration.Attachment.Equals("[account]", StringComparison.OrdinalIgnoreCase) ? declaration : null;
-        var expiration = ItemExpiration.Parse(text);
+        var expiration = RestoreMatchingBoxDeadline(id, ItemExpiration.Parse(text));
         var partSetIds = isEquipment ? AntiEvilSetCatalog.ReadMemberSetIds(text) : [];
         int rarity = Int("rarity", 0);
         return new(id, kind, slot, (byte)minimum, (ushort)durability, stackLimit,
