@@ -1,5 +1,6 @@
 using DfoServer.Game.Accounts;
 using DfoServer.Game.Characters;
+using DfoServer.Game.Currency;
 using DfoServer.Game.Inventory.Models;
 using DfoServer.Game.Inventory.Services;
 using DfoServer.Game.Session;
@@ -36,6 +37,55 @@ internal static partial class FormalDungeonTcpTests
         await Exercise(false);
         Console.WriteLine($"PASS {Count - checks} 普通加百利商店真实TCP断言");
 
+        void CheckCosmoProducts(Character buyer)
+        {
+            That(service.Merchant(7191, 95, 4, _ => 9459) == 1000 &&
+                service.Merchant(7191, 95, 4, _ => 9460) == 1003 &&
+                service.Merchant(7191, 95, 4, _ => 9999) == 1003,
+                "超星空按真实95级难度4的万分骰，仅最后540个点数出现材料加百利");
+            var pool = service.Rules.Merchants[1003].Levels[16];
+            int start = 0, cubes = 0;
+            var now = DateTimeOffset.UtcNow;
+            foreach (var product in pool.Products)
+            {
+                // 依次命中每种商品的权重起点，第二件和两次价格骰固定取下界。
+                int draws = 0;
+                var quote = service.Offer(1003, 7191, 95, _ => draws++ == 0 ? start : 0);
+                start += product.Weight;
+                int id = product.ItemId;
+                var offer = quote.Offers[0];
+                That(quote.Offers.Length == 2 && offer.ItemId == id && offer.Remaining == product.Count &&
+                    offer.UnitGold == product.Gold * 90 / 100, $"超星空商品{id}使用真实库存和浮动价格");
+                int quantity = Math.Min(2, offer.Remaining);
+                var bought = service.Buy(buyer, quote, new(id, quantity), now);
+                That(bought.Inventory.Accepted && bought.Purchase is not null &&
+                    bought.After.Offers[0].Remaining == offer.Remaining - quantity && bought.After.Offers[1] == quote.Offers[1] &&
+                    bought.Inventory.Plan!.After.Gold == buyer.Inventory.Gold - offer.UnitGold * quantity,
+                    $"超星空商品{id}按报价扣费且只扣所购库存，拒绝原因 {bought.Inventory.RejectReason}");
+                var after = bought.Inventory.Plan!.After;
+                if (CurrencyWallet.RewardKind(id) is not { } kind)
+                {
+                    That(after.Items.Where(i => i.Core.ItemId == id).Sum(i => i.Core.Count) ==
+                        buyer.Inventory.Items.Where(i => i.Core.ItemId == id).Sum(i => i.Core.Count) + quantity,
+                        $"超星空实物{id}足额入包");
+                    continue;
+                }
+                cubes++;
+                That(CurrencyWallet.Get(after, kind) == CurrencyWallet.Get(buyer.Inventory, kind) + quantity &&
+                    after.Items.All(i => i.Core.ItemId != id) &&
+                    bought.Purchase!.Position.Index == ItemSlotBoundService.CurrencySlot(kind),
+                    $"超星空晶体{id}进入钱包虚拟槽且不生成实体");
+                var almostFull = buyer with { Inventory = CurrencyWallet.Set(buyer.Inventory, kind, int.MaxValue - 1) };
+                var refused = service.Buy(almostFull, quote, new(id, 2), now);
+                That(refused.Inventory is { Accepted: false, Error: 0x85, Plan: null, RejectReason: "secret_shop_currency_limit" } &&
+                    refused.Purchase is null &&
+                    refused.After == quote && almostFull.Inventory.Gold == buyer.Inventory.Gold &&
+                    CurrencyWallet.Get(almostFull.Inventory, kind) == int.MaxValue - 1,
+                    $"晶体{id}只能容纳一件时，整笔拒绝两件且不扣金、不扣库存");
+            }
+            That(pool.Products.Length == 14 && cubes == 6, "超星空真实商品池覆盖八种实物与六种晶体");
+        }
+
         async Task Exercise(bool available)
         {
             await using var fixture = new TcpTestFixture(source, Path.Combine(root, available ? "secret-shop" : "no-secret-shop"),
@@ -52,6 +102,7 @@ internal static partial class FormalDungeonTcpTests
                 var character = repository.Create(owner, candidate with
                     { Level = 95, AcceptedStoryLevel = 95, InitialLearning = learning });
                 var funded = character.Inventory with { Gold = index == 2 ? 0U : 50000U, GoldCarryLimit = 1000000 };
+                if (available && index == 0) CheckCosmoProducts(character with { Inventory = funded });
                 slots[index] = InventoryService.Commit(repository, owner, character,
                     new(true, 0, new(character.Inventory, funded, "secret_shop_fixture", new(character)))).Slot;
             }

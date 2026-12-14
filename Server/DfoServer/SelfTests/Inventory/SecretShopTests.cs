@@ -104,6 +104,11 @@ internal static class SecretShopTests
         .Replace("0 2 3037 0 1000 0 15 50", "0 2 3167 0 1000 0 10 100 101010912 0 2000 0 1 100")
         .Replace("1 2 3167 0 2000 0 10 100 3300 0 500 0 5 50", "1 2 3167 0 1000 0 10 100 101010912 0 2000 0 1 100"));
 
+    internal static SecretShopCatalog GuaranteedCubes() => Parse(Rules
+        .Replace("9500 9490 9480 9470 9460", "0 0 0 0 0")
+        .Replace("500 510 520 530 540", "10000 10000 10000 10000 10000")
+        .Replace("1 2 3167 0 2000 0 10 100 3300 0 500 0 5 50", "1 2 3035 0 100 0 100 100 3036 0 100 0 100 100"));
+
     internal static SecretShopCatalog Silent() => Parse(Rules
         .Replace("9500 9490 9480 9470 9460", "10000 10000 10000 10000 10000")
         .Replace("500 510 520 530 540", "0 0 0 0 0"));
