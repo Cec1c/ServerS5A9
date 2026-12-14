@@ -7,6 +7,7 @@ using DfoServer.Game.Accounts;
 using DfoServer.Game.Auction;
 using DfoServer.Game.Characters;
 using DfoServer.Game.Inventory.Models;
+using DfoServer.Game.Inventory.Services;
 using DfoServer.Game.Mailbox;
 using Microsoft.Data.Sqlite;
 using DfoServer.Game.Currency;
@@ -413,6 +414,35 @@ internal sealed partial class CharacterRepository
             throw new InventoryQualificationExpiredException();
         if (!plan.Changed)
             return current;
+        bool diamond = plan.CashShopPayment is { } payment &&
+            payment.Lines.Any(line => BlackDiamondOffer.IsOffer(line.Product));
+        if (diamond)
+        {
+            var paid = plan.CashShopPayment!;
+            var at = paid.PlannedAt.ToUnixTimeSeconds();
+            if (!paid.Matches(plan, plan.After) || paid.Lines.Length != 1 || !plan.OverflowItems.IsEmpty ||
+                !BlackDiamondOffer.GrantedTitle(plan.Before, plan.After, at) ||
+                !BlackDiamondOffer.Matches(paid.Lines[0].Product) || !paid.Lines[0].OnlyCera ||
+                paid.Cera != BlackDiamondOffer.Price || paid.TokenCera != 0 || paid.HappyTokenCera != 0 ||
+                plan.After.AccountWallet.ContractExpiry(BlackDiamondOffer.Contract) !=
+                    checked(Math.Max(at, current.BlackDiamondExpiresAt) + BlackDiamondOffer.Seconds))
+                throw new InventoryQualificationExpiredException();
+        }
+        // 原生请求没有订单号。刚购买的会员还剩至少 30 天减 15 秒，其他订单不必查审计表。
+        if (diamond && current.BlackDiamondExpiresAt >= DateTimeOffset.UtcNow.ToUnixTimeSeconds() + BlackDiamondOffer.Seconds - 15)
+        {
+            using var guard = db.CreateCommand();
+            guard.Transaction = transaction;
+            guard.CommandText = """
+                SELECT 1 FROM inventory_audit_log WHERE account=$account AND action_name='cash_shop_buy'
+                AND item_id_after=$title AND created_at >= $cutoff ORDER BY audit_id DESC LIMIT 1
+                """;
+            guard.Parameters.AddWithValue("$account", owner.Account);
+            guard.Parameters.AddWithValue("$title", BlackDiamondOffer.Title);
+            guard.Parameters.AddWithValue("$cutoff", DateTimeOffset.UtcNow.AddSeconds(-15)
+                .ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture));
+            if (guard.ExecuteScalar() is not null) throw new InventoryQualificationExpiredException();
+        }
         if (plan.CashShopRename)
         {
             if (!DfoServer.Game.Characters.CharacterRenameCard.AllowsMarriage(ReadMarriage(db, transaction, current.Id)))
@@ -541,6 +571,11 @@ internal sealed partial class CharacterRepository
         ApplyBattlePassEquipmentDisjoint(db, transaction, owner.Account, plan, inventory);
         ApplyBattlePassNpcMaterialConsume(db, transaction, owner.Account, plan, inventory);
         ApplyBattlePassColorlessSkill(db, transaction, owner.Account, plan, inventory);
+        if (diamond)
+        {
+            GrantAccountBlackDiamondFatigue(db, transaction, owner.Account, current.Id);
+            current = current with { Fatigue = current.Fatigue?.GrantBlackDiamondCapacity() };
+        }
         ApplyBattlePassCeraConsumption(db, transaction, owner.Account, current.Id, plan, inventory);
         ApplyBattlePassUndefeatedSongBooster(db, transaction, owner.Account, current.Id, current.Revision, plan);
         // 未参与本次库存操作的任务等进度取事务内实读值，不能用旧expected覆盖在线快照。
