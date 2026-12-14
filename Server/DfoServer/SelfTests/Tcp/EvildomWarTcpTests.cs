@@ -46,22 +46,37 @@ internal static class EvildomWarTcpTests
         That(academy.Mazes is [var academyMaze] && academyMaze.Width == 3 && academyMaze.Height == 2 &&
             academyMaze.MapSpecification!.Select(map => map.Id).SequenceEqual([500095, 500096, 500097, 500098]),
             "5424顶层完整布局兼容解析，尺寸与四张地图均保持真实资源");
+        await RunScenariosAsync(source, root, resources, catalog, false);
+        Console.WriteLine($"PASS evildom war TCP {Count - before}");
+    }
+
+    // 普通、困难各一至四人，从广场组队、进入等待区到首次进图及重复加载。
+    public static Task RunPartyAsync(ServerOptions source, string root, TcpTestResources resources) =>
+        RunScenariosAsync(source, root, resources,
+            EvildomWarCatalog.Load(resources.Archive, SelfTestCatalogs.Dungeons(resources.Archive)), true);
+
+    static async Task RunScenariosAsync(ServerOptions source, string root, TcpTestResources resources,
+        EvildomWarCatalog catalog, bool partyOnly)
+    {
         // 固定本组业务时钟，保留全队1671整包精确断言；实际发送跨秒不应改变同一战况的测试预期。
         var clock = new Inventory.DailyBoosterTestClock(DateTimeOffset.UtcNow);
-        await using var fixture = new TcpTestFixture(source, Path.Combine(root, "evildom-war"), resources: resources, gm: true,
+        await using var fixture = new TcpTestFixture(source, Path.Combine(root, partyOnly ? "evildom-war-party" : "evildom-war"), resources: resources, gm: true,
             evildomHiddenDraw: _ => 0, clock: clock);
         await fixture.StartAsync();
         That(DevelopmentGmClient.TryExecute(fixture.Options.GmPort, "infinite-fatigue off", out var fatigueMode) &&
             fatigueMode == "OK {\"infiniteFatigue\":false}", "魔界大战资格与扣费回归显式关闭开发无限疲劳");
         var endpoints = ChannelTcpTests.Endpoints(fixture);
         int sequence = 0;
-        foreach (string scenario in new[] { "training-solo", "normal-solo", "hard-solo", "hard-duo", "normal-trio", "guide-overfull", "ticket-solo",
+        foreach (string scenario in new[] { "training-solo", "normal-solo", "hard-solo", "normal-duo", "hard-duo", "normal-trio", "hard-trio", "guide-overfull", "ticket-solo",
             "no-party", "wrong-kind", "wrong-mode", "not-leader", "fatigue", "daily", "weekly", "rollback", "hard", "normal", "guide" })
         {
-            byte mode = scenario is "normal" or "normal-solo" or "normal-trio" or "training-solo" ? (byte)0 :
+            bool normal = scenario is "normal" or "normal-solo" or "normal-duo" or "normal-trio";
+            bool fromPlaza = normal || scenario is "hard" or "hard-solo" or "hard-duo" or "hard-trio";
+            if (partyOnly && !fromPlaza) continue;
+            byte mode = normal || scenario == "training-solo" ? (byte)0 :
                 scenario is "guide" or "guide-overfull" ? (byte)2 : (byte)1;
             int count = scenario switch { "normal-solo" or "training-solo" or "hard-solo" or "guide" or "ticket-solo" => 1,
-                "hard-duo" or "guide-overfull" => 2, "normal-trio" => 3, _ => 4 };
+                "normal-duo" or "hard-duo" or "guide-overfull" => 2, "normal-trio" or "hard-trio" => 3, _ => 4 };
             var peers = new List<TcpPeer>();
             try
             {
@@ -72,7 +87,8 @@ internal static class EvildomWarTcpTests
                     using (var owner = new AccountOwners().Acquire(account, () => { }))
                     {
                         var candidate = CharacterCreation.Prepare("War" + sequence, resources.Characters.Get(0),
-                            catalog.WaitingArea, catalog.WaitingArea, resources.Learning.Get);
+                            fromPlaza ? resources.Towns.Room : catalog.WaitingArea,
+                            fromPlaza ? resources.Towns.InitialReturn : catalog.WaitingArea, resources.Learning.Get);
                         var learning = SkillPointLedger.Synchronize(0, 0, 95, candidate.InitialLearning with
                         { Experience = resources.Growth.GetLevelStartExperience(95) }, resources.Learning);
                         var role = new CharacterRepository(fixture.Database).Create(owner, candidate with
@@ -92,9 +108,10 @@ internal static class EvildomWarTcpTests
                     }
                     var peer = Open(fixture, account, gamePort: endpoints[41], channelNumber: 41);
                     peers.Add(peer);
-                    peer.Select(slot, prepared: true, resumeTown: true, room: false);
-                    That(peer.LoginEndpoint[3] == 54 && fixture.Query("SELECT town,area FROM characters WHERE id=$p0", peer.Id) is [[67L, 2L]],
-                        "真实type54频道恢复67/2等待区");
+                    peer.Select(slot, prepared: true, resumeTown: !fromPlaza, room: false,
+                        presentTownPeers: peers.Take(i).Select(member => member.Id).ToArray());
+                    That(peer.LoginEndpoint[3] == 54 && fixture.Query("SELECT town,area FROM characters WHERE id=$p0", peer.Id) is [[67L, long area]] &&
+                        area == (fromPlaza ? 1 : 2), "真实type54频道按场景落到广场或等待区: " + scenario);
                     peer.Send(2, Build(writer =>
                     {
                         writer.Write((byte)5); writer.Write(0x0100007fu); writer.Write(0x0100007fu);
@@ -112,6 +129,20 @@ internal static class EvildomWarTcpTests
                 }
                 All();
                 var leader = peers[0];
+                void CheckRoster(byte[] body, int size, int capacity)
+                {
+                    // 扩展8紧跟完整名册。重连重建的队名长度可变，从尾部反推成员表。
+                    int ext = body.Length - 4 - size * 12;
+                    int roster = ext - 11 - size * 8;
+                    That(roster >= 23 && U16(body, 2) == 9999 && body[9] == 0 &&
+                        body[roster - 23] == capacity && body[roster - 14] == 5 && U16(body, roster - 13) == mode &&
+                        body[roster] == size && Enumerable.Range(0, size).All(index =>
+                            body[roster + 1 + index * 8] == index && U16(body, roster + 2 + index * 8) == peers[index].Id) &&
+                        body[ext - 8] == 0 && body[ext - 2] == 5 && body[ext - 1] == 8 && U32(body, ext) == size,
+                        $"魔界大战完整名册人数、容量、模式和席位一致: {scenario} {size}/{capacity}");
+                }
+                static byte[] Roster(WirePacket[] rows) => rows.Last(packet => packet is { Kind: 0, Opcode: 9 } &&
+                    U16(packet.Body, 2) == 9999 && packet.Body[9] == 0).Body;
                 if (scenario != "no-party")
                 {
                     leader.Send(12, Build(writer =>
@@ -124,6 +155,7 @@ internal static class EvildomWarTcpTests
                     byte partyKind = scenario == "wrong-kind" ? (byte)0 : (byte)5;
                     ushort partyMode = scenario == "wrong-mode" ? (ushort)3 : mode;
                     var created = All()[0].Last(packet => packet is { Kind: 0, Opcode: 9 } && U16(packet.Body, 2) == 9999).Body;
+                    if (fromPlaza) CheckRoster(created, 1, 4);
                     // 魔界大战普通频道(54)的 NOTI 9 末尾带扩展8：u8(8) + u32(count) + count * (u16 used, u16 max, u32 daily, u32 weekly)。
                     int extTail1 = 4 + 12;
                     That(created.Length == 63 + extTail1 && created[30] == partyKind && U16(created, 31) == partyMode &&
@@ -138,7 +170,10 @@ internal static class EvildomWarTcpTests
                         peer.Send(11, Build(writer => { writer.Write(leader.Id); writer.Write((byte)0); writer.Write(0u); }));
                         int countNow = peers.IndexOf(peer) + 1;
                         int extTailNow = 4 + countNow * 12;
-                        That(All(peer).Take(countNow).All(rows => rows.Any(packet => packet is { Kind: 0, Opcode: 9 } &&
+                        var joined = All(peer).Take(countNow).ToArray();
+                        if (fromPlaza)
+                            foreach (var rows in joined) CheckRoster(Roster(rows), countNow, 4);
+                        That(joined.All(rows => rows.Any(packet => packet is { Kind: 0, Opcode: 9 } &&
                             U16(packet.Body, 2) == 9999 && packet.Body.Length > extTailNow + 2 &&
                             packet.Body[packet.Body.Length - extTailNow - 2] == partyKind &&
                             packet.Body[packet.Body.Length - extTailNow - 1] == 8)),
@@ -165,6 +200,53 @@ internal static class EvildomWarTcpTests
                             "重新委任原队长不清除魔界类型与扩展8，继续使用同一模式开战");
                     }
                 }
+                if (fromPlaza)
+                {
+                    foreach (var peer in peers)
+                    {
+                        peer.Send(36, WaitingDoor());
+                        var crossed = All(peer)[peers.IndexOf(peer)];
+                        That(crossed.Any(packet => packet is { Kind: 0, Opcode: 23 } && U16(packet.Body) == peer.Id &&
+                                packet.Body[2] == 67 && packet.Body[3] == 2) && crossed.Any(packet => packet is { Kind: 0, Opcode: 24 }) &&
+                            fixture.Query("SELECT town,area FROM characters WHERE id=$p0", peer.Id) is [[67L, 2L]],
+                            "魔界大战队员从广场进入等待区: " + scenario);
+                        CheckRoster(Roster(crossed), count, count);
+                        if (peer == leader && count > 1)
+                        {
+                            string beforeDoor = fixture.Snapshot();
+                            leader.Send(1652);
+                            var early = All();
+                            That(early[0].Any(packet => packet is { Kind: 1, Opcode: 1652, Body: [0, 0, 0] }) &&
+                                early.All(rows => rows.All(packet => packet.Opcode != 1671)) && beforeDoor == fixture.Snapshot(),
+                                "队长先到等待区时，尚有队员在广场不能开战或扣费");
+                        }
+                    }
+                    if (scenario == "hard")
+                    {
+                        peers[1].Send(13);
+                        var left = All(peers[1]);
+                        foreach (int index in new[] { 0, 2, 3 })
+                        {
+                            var remaining = Roster(left[index]);
+                            That(remaining[21] == 3 && remaining[44] == 3 &&
+                                remaining[45] == 0 && remaining[53] == 2 && remaining[61] == 3 &&
+                                U16(remaining, 54) == peers[2].Id && U16(remaining, 62) == peers[3].Id,
+                                "等待区中间槽离队后立刻刷新为三人，余下槽号和角色不变");
+                        }
+                        leader.Send(12, Build(writer =>
+                        {
+                            writer.Write((byte)1); writer.Write((byte)0); writer.Write(3); writer.Write("new"u8);
+                            writer.Write((byte)3); writer.Write(0u); writer.Write((byte)5); writer.Write((ushort)0);
+                            writer.Write((byte)0); writer.Write((byte)5); writer.Write((ushort)1); writer.Write((byte)7);
+                        }));
+                        var edit = Roster(All()[0]);
+                        That(edit[21] == 3 && edit.AsSpan(17, 3).SequenceEqual("new"u8), "等待区改名回填显示人数");
+                        leader.Send(10, Build(w => { w.Write(peers[1].Id); w.Write((byte)0); w.Write(0u); w.Write(new byte[6]); }));
+                        All();
+                        peers[1].Send(11, Build(w => { w.Write(leader.Id); w.Write((byte)0); w.Write(0u); }));
+                        foreach (var rows in All(peers[1])) CheckRoster(Roster(rows), 4, 4);
+                    }
+                }
                 if (scenario == "ticket-solo")
                 {
                     leader.Send(1652);
@@ -181,8 +263,7 @@ internal static class EvildomWarTcpTests
                 var battleStartedAt = clock.GetUtcNow();
                 requester.Send(1652);
                 var started = All(requester);
-                bool accepted = scenario is "rollback" or "hard" or "normal" or "guide" or "training-solo" or
-                    "normal-solo" or "hard-solo" or "hard-duo" or "normal-trio" or "ticket-solo";
+                bool accepted = fromPlaza || scenario is "rollback" or "guide" or "training-solo" or "ticket-solo";
                 That(started[peers.IndexOf(requester)].Any(packet => packet is { Kind: 1, Opcode: 1652 } && packet.Body.SequenceEqual(accepted ? new byte[] { 1 } : new byte[] { 0, 0, 0 })) &&
                     fixture.Snapshot() == assets, "1652资格拒绝或冻结战役，首次进图前不提前扣费: " + scenario);
                 if (!accepted)
@@ -244,6 +325,7 @@ internal static class EvildomWarTcpTests
                     foreach (var peer in peers) GuildTrainingEntryTcpTests.CheckCoins(fixture, peer.Id, 19);
                 That(fixture.Snapshot() != assets && peers.All(peer => fixture.Query("SELECT used FROM character_fatigue WHERE character_id=$p0", peer.Id) is [[30L]]),
                     "重复16和加载不再次收费，不按房间扣魔界大战疲劳");
+                if (partyOnly) continue;
                 WirePacket[][] RetreatAndReenter(int stage)
                 {
                     string checkpointSql = "SELECT battle_id,deadline,checkpoint_json FROM evildom_war_battles WHERE battle_id=" +
@@ -523,8 +605,11 @@ internal static class EvildomWarTcpTests
                             var reconnect = Open(fixture, account, gamePort: endpoints[41], channelNumber: 41);
                             peers[reconnectIndex] = reconnect;
                             if (reconnectIndex == 0) leader = reconnect;
-                            reconnect.Select(0, prepared: true, resumeTown: true, room: false);
-                            var recovered = All(reconnect)[reconnectIndex];
+                            reconnect.Select(0, prepared: true, resumeTown: true, room: false,
+                                presentTownPeers: peers.Where(member => member != reconnect).Select(member => member.Id).ToArray());
+                            var restored = All(reconnect);
+                            foreach (var rows in restored) CheckRoster(Roster(rows), count, count);
+                            var recovered = restored[reconnectIndex];
                             That(reconnect.Id == originalId && recovered.Any(packet => packet is { Kind: 0, Opcode: 9 }) &&
                                 recovered.Single(packet => packet is { Kind: 0, Opcode: 1671 }).Body[16] == 2 &&
                                 fixture.Snapshot("SELECT battle_id,revision,deadline,checkpoint_json FROM evildom_war_battles WHERE battle_id=(SELECT battle_id FROM character_evildom_war_seats WHERE character_id=$p0)", originalId) == checkpoint &&
@@ -551,33 +636,37 @@ internal static class EvildomWarTcpTests
             }
             finally { foreach (var peer in peers) peer.Dispose(); }
         }
+        if (partyOnly) return;
         GuideBindings(fixture, endpoints[41], resources, catalog);
         GuideDirectory(fixture, endpoints[41], resources, catalog);
         RoomExit(fixture, endpoints[41], resources);
-        Console.WriteLine($"PASS evildom war TCP {Count - before}");
     }
 
     static void GuideDirectory(TcpTestFixture fixture, int port, TcpTestResources resources, EvildomWarCatalog catalog)
     {
         using var leader = Participant("wardirectorylead", "WarDirLead");
-        using var observer = Participant("wardirectorywatch", "WarDirWatch");
+        using var observer = Participant("wardirectorywatch", "WarDirWatch", leader.Id);
         Drain(leader); Drain(observer);
         leader.Send(12, Information(0));
         var roster = Drain(leader).Single(packet => packet is { Kind: 0, Opcode: 9 }).Body;
         ushort party = U16(roster, 4);
-        Observe(0);
+        That(roster[32] == 1, "普通单人队在等待区收到一人名册");
+        That(!Drain(observer).Any(packet => packet is { Kind: 0, Opcode: 9 }),
+            "同屏非队员未订阅目录时不接收别人的队伍名册");
+        Query(1, 0, send: true);
         leader.Send(12, Information(2));
         That(Drain(leader).Any(packet => packet is { Kind: 0, Opcode: 9 }), "切换引导仍发送本人完整名册");
-        // 同屏公告也必须移除原普通队伍；仅过滤显式查询会留下旧行。
-        Observe(3);
-        Query(0, 2, send: true);
+        // 引导模式从已订阅的目录中消失，普通和困难切回时重新出现。
+        Query(0, 2);
         foreach (ushort mode in new ushort[] { 0, 1 })
         {
-            leader.Send(12, Information(mode)); Drain(leader);
+            leader.Send(12, Information(mode));
+            That(Drain(leader).Single(p => p is { Kind: 0, Opcode: 9 }).Body[32] == 1, "切换普通困难保持本队实际人数");
             Query(1, mode);
         }
+        Query(1, 1, send: true, own: true);
 
-        TcpPeer Participant(string account, string name)
+        TcpPeer Participant(string account, string name, params ushort[] present)
         {
             ushort slot;
             using (var owner = new AccountOwners().Acquire(account, () => { }))
@@ -590,41 +679,31 @@ internal static class EvildomWarTcpTests
                     { Level = 95, AcceptedStoryLevel = 95, InitialLearning = learning }).Slot;
             }
             var peer = Open(fixture, account, gamePort: port, channelNumber: 41);
-            peer.Select(slot, prepared: true, resumeTown: true, room: false);
+            peer.Select(slot, prepared: true, resumeTown: true, room: false, presentTownPeers: present);
             return peer;
         }
-        void Observe(byte action)
+        void Query(ushort count, ushort mode, bool send = false, bool own = false)
         {
-            for (int i = 0; i < 100; i++)
-            {
-                var packet = observer.Read();
-                if (packet is { Kind: 0, Opcode: 9 } && packet.Body.Length >= 11 && U16(packet.Body, 2) == 9999 &&
-                    U16(packet.Body, 4) == party && packet.Body[9] == action) return;
-                That(packet.Kind == 0, "队伍同屏目录只包含通知");
-            }
-            throw new InvalidOperationException("FAIL 队伍目录公告未收敛");
-        }
-        void Query(ushort count, ushort mode, bool send = false)
-        {
+            var viewer = own ? leader : observer;
             // 1404订阅会随队伍变化主动刷新；模式切换只消费该刷新，不能再遗留一次同形查询。
             if (send)
             {
-                byte[] request = new byte[58]; request[2] = 1; request[24] = 5;
-                BinaryPrimitives.WriteUInt16LittleEndian(request.AsSpan(15), observer.Id);
+                byte[] request = new byte[58]; request[2] = 1; request[23] = 1; request[24] = 5;
+                BinaryPrimitives.WriteUInt16LittleEndian(request.AsSpan(15), viewer.Id);
                 "GuideDirectory"u8.CopyTo(request.AsSpan(26));
-                observer.Send(1404, request);
+                viewer.Send(1404, request);
             }
             for (int i = 0; i < 100; i++)
             {
-                var packet = observer.Read();
+                var packet = viewer.Read();
                 if (packet is { Kind: 0, Opcode: 9 } && U16(packet.Body, 2) != 9999)
                 {
                     That(U16(packet.Body) == count && U16(packet.Body, 2) == count &&
                         (count == 0 ? packet.Body.Length == 4 : U16(packet.Body, 4) == party),
                         "魔界寻找队伍过滤引导，普通困难仍列出，页数随过滤结果计算");
                     // Directory头4B；固定14B标题的完整info块中KindArgument位于42（action0另有1B标记）。
-                    if (count != 0) That(packet.Body.Length >= 44 && U16(packet.Body, 42) == mode,
-                        "目录订阅刷新对应本次切换的普通或困难模式");
+                    if (count != 0) That(packet.Body.Length >= 44 && U16(packet.Body, 42) == mode &&
+                        packet.Body[32] == (own ? 1 : 4), "招募中目录按真实容量筛选，旁人看到四人上限，自己保持单人可开战");
                     return;
                 }
                 That(packet.Kind == 0, "查询等待期间只消费目录和城镇通知");
@@ -686,6 +765,12 @@ internal static class EvildomWarTcpTests
         });
     }
 
+    static byte[] WaitingDoor() => Build(writer =>
+    {
+        writer.Write((byte)67); writer.Write((byte)2); writer.Write((ushort)40); writer.Write((ushort)249);
+        writer.Write((byte)5); writer.Write((ushort)67); writer.Write((ushort)1); writer.Write(0u); writer.Write((byte)0);
+    });
+
     // 线上 2026-10-27 23:34–23:38（Connection 83）三次 CMD1426 全部落房间式 67/0 445,377，客户端随后自己发 CMD36 才到 67/1，
     // 且房间式落点额外发一条取角色 Return（38/54）的 1379。魔界大战频道出门一次就应落到 67/1 广场（Issue #833）。
     static void RoomExit(TcpTestFixture fixture, int port, TcpTestResources resources)
@@ -702,13 +787,8 @@ internal static class EvildomWarTcpTests
                 { Level = 95, AcceptedStoryLevel = 95, InitialLearning = learning }).Slot;
         }
         using var peer = Open(fixture, account, gamePort: port, channelNumber: 41);
-        // 38/1 不在魔界大战落点城镇 67，ClientKeepsTownSnapshot 为假，服务端按新入城重落共享房间而不是恢复快照，
-        // 客户端包序等同普通选角（22/23/24/1379/124）；resumeTown:true 会让夹具按恢复顺序期待23后紧跟1379。
-        peer.Select(slot, prepared: true, resumeTown: false, room: true);
-        That(fixture.Query("SELECT town,area FROM characters WHERE id=$p0", peer.Id) is [[38L, 1L]],
-            "夹具角色真实处在共享房间38/1");
-        peer.Send(1426);
-        var notices = Drain(peer);
+        // 95 级角色由共享房间存档选角时直接落到本频道广场。
+        var notices = peer.Select(slot, prepared: true, resumeTown: false, room: false);
         var area = notices.Single(packet => packet is { Kind: 0, Opcode: 23 }).Body;
         That(area.Length == 10 && U16(area) == peer.Id && area[2] == 67 && area[3] == 1 &&
             U16(area, 4) == 656 && U16(area, 6) == 154 && area[8] == 0 && area[9] is 1 or 3 &&
@@ -719,11 +799,7 @@ internal static class EvildomWarTcpTests
         That(fixture.Query("SELECT town,area,x,y FROM characters WHERE id=$p0", peer.Id) is [[67L, 1L, 656L, 154L]],
             "落点已作为角色位置提交");
         string before = fixture.Snapshot("SELECT * FROM characters WHERE id=$p0", peer.Id);
-        byte[] door = Build(writer =>
-        {
-            writer.Write((byte)67); writer.Write((byte)2); writer.Write((ushort)40); writer.Write((ushort)249);
-            writer.Write((byte)5); writer.Write((ushort)67); writer.Write((ushort)1); writer.Write(0u); writer.Write((byte)0);
-        });
+        byte[] door = WaitingDoor();
         peer.Send(36, door);
         peer.Expect(1, 36, [0, 1, 0, 67, 2]); peer.Expect(0, 1709); peer.Barrier();
         That(fixture.Snapshot("SELECT * FROM characters WHERE id=$p0", peer.Id) == before,
