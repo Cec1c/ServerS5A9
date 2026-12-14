@@ -702,6 +702,7 @@ internal static class TcpRegressionTests
             await global::DfoServer.BattlePassGuildPostOrderingRace.RunNextDayCandidateAsync(resources);
         }),
         ("cash-shop-promotions", CashShopTcpTests.PromotionsAsync),
+        ("spring-2020-gift", CashShopTcpTests.SpringGiftAsync),
         ("cash-shop-promotion-mail-rules", (_, _, _) =>
         {
             Inventory.CashShopPromotionSessionTests.RunCore();

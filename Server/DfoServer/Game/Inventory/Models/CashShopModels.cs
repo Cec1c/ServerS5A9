@@ -16,4 +16,8 @@ internal sealed record CashShopPurchaseRequest(byte PaymentMode, IReadOnlyList<C
 }
 internal sealed record CashShopPurchaseReceipt(
     IReadOnlyList<DfoServer.GameWorld.Items.CashShopProduct> Products,
-    IReadOnlyDictionary<int, IReadOnlyList<DfoServer.GameWorld.Items.CashShopBonus>> Bonuses);
+    IReadOnlyDictionary<int, IReadOnlyList<DfoServer.GameWorld.Items.CashShopBonus>> Bonuses)
+{
+    // 同一笔订单的促销赠礼沿用主商品规划时取得的期限设置。
+    public bool IgnoreAbsoluteExpiration { get; init; }
+}

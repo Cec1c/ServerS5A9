@@ -432,7 +432,7 @@ internal sealed partial class InventoryCashShopService(ItemCatalog catalog, Cash
                 if (!usage.Same(after.ServerItems)) Deadline(FatigueDailyReset.NextReset(now, time.LocalTimeZone).ToUnixTimeSeconds());
                 after = after with { ServerItems = usage };
             }
-        receipt = new(products.ToImmutableArray(), bonuses);
+        receipt = new(products.ToImmutableArray(), bonuses) { IgnoreAbsoluteExpiration = shopExpiration };
         if (requireEvent && activity!.Schedule.OverrideActive is null) Deadline(activity.Schedule.EndsAt);
         return new(true, 0, new(before, after, "cash_shop_buy", new(character, deadline, time,
             requireMarriageState: requireMarriageState), overflow)

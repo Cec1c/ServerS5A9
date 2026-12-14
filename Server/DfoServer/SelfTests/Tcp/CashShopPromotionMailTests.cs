@@ -54,6 +54,28 @@ internal static class CashShopPromotionMailTests
                 .Select(item => item.Core.ItemId).SequenceEqual(expectedIds) &&
             plan.Deliveries.All(mail => mail.Items.Length == 1 && mail.Expires is null),
             "4→10纯计划每个真实奖档独立成一封单附件永久邮件");
+        // 第五至十档分别覆盖旧日期、不同日期、相对天数、每日删除、无期限和范围外的同日截止。
+        const int old = 1_586_383_200;
+        ItemTemplate Dated(int id) => Template(id) with
+        {
+            Expiration = id switch
+            {
+                490705445 => new(old + 1),
+                490705446 => new(old, Days: 7, WeeklyDeleteDay: 3),
+                490705447 => new(old, DailyDelete: 1),
+                490705448 => new(),
+                _ => new(old)
+            }
+        };
+        var dated = new CashShopPromotionService(() => catalog, Dated).Plan(character, inventory,
+            receipt with { IgnoreAbsoluteExpiration = true }, new(rules.Scope, 4, 4), catalog.Activities.Single(),
+            catalog.Revision, "promotion-mail-plan", now);
+        That(dated.Deliveries.Select(mail => mail.Items.Single().ExpireTime).SequenceEqual(new[]
+            {
+                ItemExpiration.MaximumUnixTime, old + 1,
+                new ItemExpiration(Days: 7, WeeklyDeleteDay: 3).Resolve(now, stackable: true),
+                new ItemExpiration(DailyDelete: 1).Resolve(now), 0, old
+            }), "只有指定旧日期和档位可豁免，保留相对期限、每周与每日删除和其余模板原值");
         Console.WriteLine($"Cash shop promotion mail plan (pure, no TCP): {Count - before} checks passed.");
     }
 
@@ -85,11 +107,31 @@ internal static class CashShopPromotionMailTests
             var cashShop = new InventoryCashShopService(resources.Items, resources.CashShop,
                 resources.GoldLimits, resources.EpicPieces, resources.Cargo, clock: clock);
             cashShop.IgnoreAbsoluteExpiration = true;
-            var promotions = new CashShopPromotionService(() => catalog,
-                id => resources.Items.Get(id) with { Expiration = new() });
+            // 有些资源版本已移除旧日期。仅在本次赠礼解析中复现旧版七个外盒，保留共享模板供领取和开盒使用。
+            var historical = new ItemExpiration(AbsoluteTime: 1_586_383_200); // 2020-04-09 06:00 UTC+8
+            ItemTemplate GiftTemplate(int id)
+            {
+                var template = resources.Items.Get(id);
+                return id is >= 490705442 and <= 490705448 ? template with { Expiration = historical } : template;
+            }
+            var promotions = new CashShopPromotionService(() => catalog, GiftTemplate);
+            long now = clock.GetUtcNow().ToUnixTimeSeconds();
 
             for (int index = 0; index < 4; index++)
             {
+                if (index == 2)
+                {
+                    var beforeThird = repository.Read(owner, rules.Scope);
+                    var balance = session.Selected!.Inventory.AccountWallet.Get(CurrencyKind.Cera);
+                    cashShop.IgnoreAbsoluteExpiration = false;
+                    var refused = Buy([105681]);
+                    cashShop.IgnoreAbsoluteExpiration = true;
+                    That(!refused.Accepted && refused.Commit is null && beforeThird.Count == 2 &&
+                        repository.Read(owner, rules.Scope) == beforeThird &&
+                        repository.LoadCharacter(owner, 0).Inventory.AccountWallet.Get(CurrencyKind.Cera) == balance &&
+                        repository.LoadMailbox(owner, character.Id, now).Entries.Length == 1,
+                        "关闭商城期限处理时第三套旧赠礼拒绝整笔交易，不扣费、不推进累计、不追加邮件");
+                }
                 var seeded = Buy([105681]);
                 That(seeded.Accepted && seeded.Commit?.Progress.Count == index + 1,
                     $"真实Session购物车模式2建立前置累计{index + 1}");
@@ -117,12 +159,34 @@ internal static class CashShopPromotionMailTests
             That(snapshot.Verified && snapshot.Progress == purchase.Commit.Progress && snapshot.AwardMask27 == 511,
                 "逐档新邮件写入后只读账本仍核验累计及第2至10档资格");
 
+            var allGifts = repository.LoadMailbox(owner, character.Id, now).Entries.SelectMany(mail => mail.Attachments).ToArray();
+            That(allGifts.Length == 9 && allGifts.Select(row => row.Item.Core.ItemId).Order().SequenceEqual(Enumerable.Range(490705441, 9)) &&
+                allGifts.All(row => !row.Item.IsExpired(now) && row.Item.ExpireTime ==
+                    (row.Item.Core.ItemId is >= 490705442 and <= 490705448 ? ItemExpiration.MaximumUnixTime :
+                        resources.Items.Get(row.Item.Core.ItemId).Expiration.Resolve(clock.GetUtcNow(), stackable: true))) &&
+                purchase.Commit.Character.Inventory.AccountWallet.Get(CurrencyKind.Cera) == 1_000_000 - 10 * 39900 &&
+                purchase.Commit.Character.Inventory.Items.Where(row => row.Core.ItemId == 490705385).Sum(row => row.Core.Count) == 10,
+                "原价十套只扣十次点券，七个旧日期赠礼恢复有效期，第二和第十套保留模板期限");
             var mailbox = new MailboxService(repository, resources.Items, resources.GoldLimits, resources.EpicPieces);
-            var claimIds = mails.SelectMany(mail => mail.Attachments).Select(item => item.ClaimId).ToImmutableArray();
+            var claimIds = allGifts.Select(item => item.ClaimId).ToImmutableArray();
             That(mailbox.PlanClaim(owner, purchase.Commit.Character, claimIds, clock.GetUtcNow(), out var claimPlan) ==
                     MailboxError.None && claimPlan is not null &&
                 mailbox.Claim(owner, purchase.Commit.Character, claimPlan).Accepted,
-                "六封独立奖档邮件均可经常规领取事务领取");
+                "第2至10套九封独立邮件均可经常规领取事务领取");
+            var claimed = repository.LoadCharacter(owner, 0);
+            var boosters = new InventoryBoosterService(resources.Items, resources.Boosters, resources.GoldLimits,
+                resources.EpicPieces, debugSettings: new Game.Settings.GameDebugSettings(), clock: clock);
+            int[] children = [490705431, 490705453, 490705412, 490705434, 490705432, 490705438, 490705439];
+            for (int i = 0; i < children.Length; i++)
+            {
+                var gift = claimed.Inventory.Items.Single(row => row.Core.ItemId == 490705442 + i);
+                var result = boosters.Open(claimed, new(gift.Position.Index, 1), out var opened, clock.GetUtcNow());
+                That(result is { Accepted: true, Plan: not null } && opened is { Rewards.Length: 2 } &&
+                    opened.Rewards.Any(r => r.ItemId == 490705415 && r.Count == 1) &&
+                    opened.Rewards.Any(r => r.ItemId == children[i] && r.Count == 1) &&
+                    opened.Rewards.All(r => result.Plan.After.Items.Any(row => row.Core.ItemId == r.ItemId && !row.IsExpired(now))),
+                    $"领取后可打开真实众神赠礼，两个子道具有效：{gift.Core.ItemId}/{result.Error}/{result.RejectReason}");
+            }
             var afterClaim = repository.ReadPage(owner, catalog.Activities.Single());
             That(afterClaim.Verified && afterClaim.Progress == purchase.Commit.Progress && afterClaim.AwardMask27 == 511,
                 "领取附件不撤销新邮件账本的已发奖励事实");

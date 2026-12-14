@@ -14,6 +14,80 @@ namespace DfoServer.Testing;
 
 internal static partial class CashShopTcpTests
 {
+    public static async Task SpringGiftAsync(ServerOptions source, string root, TcpTestResources resources)
+    {
+        const int commodity = 105681, initial = 150000;
+        var items = resources.ItemResources;
+        var product = items.CashShop.Product(commodity)!;
+        That(product is { ItemId: 490705385, Count: 1, CeraPrice: 39900, Section: "package" },
+            "众神降世回归使用真实单套商品和原价");
+        // 使用随服活动目录、当前时间和正式物品模板，只有角色和初始点券来自隔离测试库。
+        await using var fixture = new TcpTestFixture(source, Path.Combine(root, "spring-gift"), resources: resources);
+        var repository = new CharacterRepository(fixture.Database);
+        string account = fixture.Options.DevelopmentAccount;
+        using (var owner = new AccountOwners().Acquire(account, () => { }))
+        {
+            var character = repository.Create(owner, CharacterCreation.Prepare("SpringGift", resources.Characters.Get(0),
+                resources.Towns.Room, resources.Towns.InitialReturn, resources.Learning.Get));
+            InventoryService.Commit(repository, owner, character,
+                new CurrencyService(items.GoldLimits).Grant(character, CurrencyKind.Cera, initial));
+        }
+        await fixture.StartAsync();
+        for (int purchase = 1; purchase <= 3; purchase++)
+        {
+            if (purchase == 3)
+            {
+                await fixture.StopAsync();
+                await fixture.StartAsync("restart");
+            }
+            using var peer = Open(fixture);
+            peer.Select();
+            if (purchase == 3)
+            {
+                var restored = MailboxTcpTests.ReadList(peer.Mailbox.Single()).Summaries;
+                That(restored.Length == 1 && restored.Single().ItemId == 490705441 &&
+                    fixture.Query("SELECT count FROM cash_shop_promotion_progress WHERE account=$p0", account) is [[2L]],
+                    "重启后保留前两套进度和唯一一封第二档赠礼");
+            }
+            var mileage = MileageBefore(fixture, ExpectedCashMileage(product));
+            peer.Send(64, Cart([commodity], currency: 0, payment: 0));
+            var ack = peer.Expect(1, 64).Body;
+            That(ack is [1, ..] && ack.Length >= 10 && U32(ack, 6) == commodity,
+                "众神降世原价购买成功，第" + purchase + "套");
+            var delta = peer.Expect(0, 14).Body;
+            That(Enumerable.Range(0, U16(delta, 1)).Any(i => U32(delta, 3 + i * 123 + 2) == product.ItemId),
+                "购买后客户端收到真实主礼包库存增量");
+            int remaining = initial - purchase * product.CeraPrice;
+            That(U32(peer.Expect(0, 53).Body, 1) == remaining &&
+                fixture.Query("SELECT balance FROM account_currency_balances WHERE account=$p0 AND currency_kind=15", account)
+                    is [[long saved]] && saved == remaining, "每单点券扣费和持久余额一致");
+            MileageAfter(peer, fixture, mileage);
+            if (purchase >= 2) peer.Expect(0, 99, [1, 0]);
+            AssertPromotionNativeRefresh(peer.Expect(0, 108), purchase, false, peer.ExpectedOpenEvents);
+            MileageLimitsAfterRefresh(peer, fixture);
+            peer.Barrier();
+            That(fixture.Query("SELECT campaign,count,revision FROM cash_shop_promotion_progress WHERE account=$p0", account)
+                    is [["spring-2020", long count, long revision]] && count == purchase && revision == purchase &&
+                fixture.Query("SELECT count(*) FROM cash_shop_promotion_orders WHERE account=$p0", account)
+                    is [[long orders]] && orders == purchase, "三笔真实订单逐次推进同一活动累计");
+            var gifts = fixture.Query("""
+                SELECT w.global_purchase,w.mail_id,json_extract(i.item_core,'$.ItemId'),
+                       json_extract(i.item_core,'$.Value'),json_extract(i.item_core,'$.ExpireTime')
+                FROM cash_shop_promotion_awards w JOIN mailbox_messages m USING(mail_id)
+                JOIN mailbox_attachments a USING(mail_id) JOIN character_inventory_items i USING(item_uid)
+                WHERE w.account=$p0 AND w.campaign='spring-2020' AND m.recipient_account=w.account
+                  AND m.recipient_id=$p1 AND m.expires_at IS NULL AND a.claimed=0
+                ORDER BY w.global_purchase
+                """, account, peer.Id);
+            That(gifts.Length == purchase - 1 && gifts.Select(row => row[1]).Distinct().Count() == gifts.Length &&
+                gifts.Select((row, index) => row is [long number, long mail, long id, 1L, long expiry] &&
+                    number == index + 2 && mail > 0 && id == 490705441L + index &&
+                    (expiry == 0 || expiry > fixture.UtcNow.ToUnixTimeSeconds())).All(valid => valid),
+                "首套无赠礼，第二套441和第三套442各寄一封永久邮件，附件未过期");
+        }
+        await fixture.StopAsync();
+    }
+
     public static async Task PromotionsAsync(ServerOptions source, string root, TcpTestResources resources)
     {
         Inventory.CashShopPromotionSessionTests.Run(resources.Towns, resources.ItemResources);
