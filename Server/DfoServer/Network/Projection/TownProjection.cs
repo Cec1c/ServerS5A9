@@ -300,9 +300,9 @@ internal sealed partial class TownProjection(TownCatalog towns, CharacterStatCom
         var c = context.Session.Selected ?? throw new InvalidOperationException("No selected character");
         await context.Reply(CmdPacketType.SELECT_CHARACTER, TownPackets.Select(c, context.Session.FatigueForClient(c),
             settingReceipt?.Settings.QuestNotify ?? default), "select_character");
-        byte[] hoverPermission = DungeonPackets.Permission(WorldMapHoverDungeons.DungeonIds(towns));
-        if (hoverPermission.Length > 2)
-            await context.Notify(NotiPacketType.DUNGEON_PERMISSION, hoverPermission, "worldmap_hover_dungeon_permission");
+        byte[] permissions = DungeonPackets.Permission(context.Session.LoadDungeonPermissions(dungeons));
+        if (permissions.Length > 2)
+            await context.Notify(NotiPacketType.DUNGEON_PERMISSION, permissions, "worldmap_hover_dungeon_permission");
         if (c.AcceptedStoryLevel > 0)
             await context.Notify(NotiPacketType.STORY_DIGEST_INFO, TownPackets.StoryLevel(c), "accepted_story_level");
         await context.Notify(NotiPacketType.CREATURE_ITEM_LIST, InventoryPackets.Creatures(c.Inventory), "creature_details_initialize");

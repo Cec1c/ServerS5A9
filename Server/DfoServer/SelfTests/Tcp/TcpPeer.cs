@@ -1379,11 +1379,12 @@ internal sealed partial class TcpPeer : IDisposable
             permission.Body.Length == 2 + BinaryPrimitives.ReadUInt16LittleEndian(permission.Body) * 5 &&
             BinaryPrimitives.ReadUInt16LittleEndian(permission.Body) > 0,
             "选角 ACK 后立即下发 NOTI5 世界地图悬浮开通表");
+        var permissionIds = new HashSet<uint>();
         for (int index = 0, count = BinaryPrimitives.ReadUInt16LittleEndian(permission.Body); index < count; index++)
         {
             uint dungeonId = BinaryPrimitives.ReadUInt32LittleEndian(permission.Body.AsSpan(2 + index * 5));
-            TestCheck.That(dungeonId != 0 && permission.Body[2 + index * 5 + 4] == 1,
-                "开通表每项为非零地下城编号且 state=1");
+            TestCheck.That(dungeonId != 0 && permissionIds.Add(dungeonId) && permission.Body[2 + index * 5 + 4] is >= 1 and <= 4,
+                "开放表地下城编号非零且唯一，档位为1至4");
         }
         var prefix = new[] { ack, Expect(expected[1].Kind, expected[1].Opcode) };
         var creatures = Expect(0, 105);

@@ -419,6 +419,10 @@ internal sealed class DungeonSettlementHandler(ServerLog log, DungeonCatalog dun
         if (initialCards is null) PublishGuildSettlement(context, result, receipt);
         if (result.BattlePassMissionClock is { } battlePassClock)
             await BattlePassMissionProjection.RefreshAsync(context, battlePassClock.GetUtcNow());
+        if (result.Outcome == DungeonRunOutcome.Accepted &&
+            context.Session.AdvanceDungeonPermissions(dungeons, receipt) is { } permissions)
+            await context.Notify(NotiPacketType.DUNGEON_PERMISSION, DungeonPackets.Permission(permissions),
+                "ordinary_dungeon_difficulty_unlocked", () => context.Session.CanPublishDungeonPermissions(receipt, permissions));
     }
 
     // 公会侧效果与结果页解耦：它们只依赖已提交事实，可由组队统一在发布末尾串行执行。

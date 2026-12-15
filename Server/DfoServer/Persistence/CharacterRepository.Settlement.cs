@@ -375,6 +375,25 @@ internal sealed partial class CharacterRepository
         return grant;
     }
 
+    // 仅使用该角色已提交的正式成绩。保留所有难度，避免已下架档位盖住有效的低档历史。
+    public IReadOnlyList<(int DungeonId, byte Difficulty)> ReadOrdinaryDifficultyClears(
+        AccountOwners.Lease owner, ushort characterId) => owner.Execute(() =>
+    {
+        using var db = database.Open();
+        using var command = db.CreateCommand();
+        command.Parameters.AddWithValue("$id", characterId);
+        command.Parameters.AddWithValue("$account", owner.Account);
+        command.CommandText = """
+            SELECT dungeon_id,difficulty FROM character_dungeon_best_clear_times
+            WHERE character_id=$id AND account=$account AND dungeon_id BETWEEN 1 AND 2147483647
+              AND difficulty BETWEEN 0 AND 4
+            """;
+        using var reader = command.ExecuteReader();
+        var rows = new List<(int DungeonId, byte Difficulty)>();
+        while (reader.Read()) rows.Add((checked((int)reader.GetInt64(0)), checked((byte)reader.GetInt64(1))));
+        return rows;
+    });
+
     public uint? ReadBestClearTime(AccountOwners.Lease owner, ushort characterId, uint dungeonId, byte difficulty) => owner.Execute<uint?>(() =>
     {
         using var db = database.Open();

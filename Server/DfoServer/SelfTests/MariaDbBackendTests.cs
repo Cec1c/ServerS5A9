@@ -171,6 +171,24 @@ internal static class MariaDbBackendTests
             var list = reloadedRepo.List(owner1);
             That(list.Length == 1 && list[0].Id == created1.Id && list[0].Inventory.Gold == 500_000,
                 "MariaDB 模拟重启后完整读回角色数据");
+
+            using (var db = database.Open())
+            using (var cmd = db.CreateCommand())
+            {
+                cmd.CommandText = """
+                    INSERT INTO character_dungeon_best_clear_times(
+                        character_id,account,dungeon_id,difficulty,best_clear_time_ms,updated_instance_id,updated_is_new_record)
+                    VALUES ($id,$account,104,2,60000,$high,1), ($id,$account,104,0,30000,$low,1)
+                    """;
+                cmd.Parameters.AddWithValue("$id", created1.Id);
+                cmd.Parameters.AddWithValue("$account", owner1.Account);
+                cmd.Parameters.AddWithValue("$high", Guid.NewGuid().ToString("N"));
+                cmd.Parameters.AddWithValue("$low", Guid.NewGuid().ToString("N"));
+                That(cmd.ExecuteNonQuery() == 2, "MariaDB 写入同一普通图两档模拟成绩");
+            }
+            var clears = reloadedRepo.ReadOrdinaryDifficultyClears(owner1, created1.Id);
+            That(clears.Count == 2 && clears.All(row => row.DungeonId == 104) && clears.Max(row => row.Difficulty) == 2,
+                "MariaDB 读回的最高通关难度不受较快低档成绩影响");
         }
         using (var owner2 = owners.Acquire("maria_user_2", static () => { }))
         {
@@ -183,6 +201,8 @@ internal static class MariaDbBackendTests
             };
             created2 = repo.Create(owner2, newChar2);
             That(created2.Id != created1.Id, "MariaDB 跨账号创建角色获得独立自增 ID");
+            That(repo.ReadOrdinaryDifficultyClears(owner2, created1.Id).Count == 0,
+                "MariaDB 其他账号不能读到该角色的普通图成绩");
         }
 
         // 3. 触发器验证：inventory_version 自动递增 + 防复制独占触发器 (SIGNAL 45000) + 部分唯一索引虚拟列

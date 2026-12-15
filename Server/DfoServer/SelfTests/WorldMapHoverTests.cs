@@ -15,9 +15,9 @@ internal static class WorldMapHoverTests
     public static void Run()
     {
         int checks = Count;
-        var empty = DungeonPackets.Permission([]);
+        var empty = DungeonPackets.Permission(new Dictionary<int, byte>());
         That(empty.SequenceEqual(new byte[] { 0, 0 }), "空开通表只有 u16 计数 0");
-        var body = DungeonPackets.Permission([7, 8]);
+        var body = DungeonPackets.Permission(new Dictionary<int, byte> { [7] = 1, [8] = 1 });
         That(body.Length == 12 && BinaryPrimitives.ReadUInt16LittleEndian(body) == 2 &&
             BinaryPrimitives.ReadUInt32LittleEndian(body.AsSpan(2)) == 7 && body[6] == 1 &&
             BinaryPrimitives.ReadUInt32LittleEndian(body.AsSpan(7)) == 8 && body[11] == 1,
@@ -160,7 +160,7 @@ internal static class WorldMapHoverTests
             names[id] = name;
         }
 
-        byte[] body = DungeonPackets.Permission(ids);
+        byte[] body = DungeonPackets.Permission(ids.ToDictionary(id => id, _ => (byte)1));
         That(BinaryPrimitives.ReadUInt16LittleEndian(body) == ids.Length &&
             body.Length == 2 + ids.Length * 5,
             "悬浮开通包长度等于资源编号数量");

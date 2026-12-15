@@ -463,6 +463,8 @@ internal static class TcpRegressionTests
                 resources.Quests, resources.Learning);
             return Task.CompletedTask;
         }),
+        ("ordinary-difficulty", OrdinaryDifficultyTests.RunAsync),
+        ("ordinary-difficulty-socket", OrdinaryDifficultySocketTests.RunAsync),
         ("rift-daily-rules", (_, _, _) =>
         {
             RiftDailyPacketTests.Run();
@@ -907,6 +909,7 @@ internal static class TcpRegressionTests
         "auction-gold-gm",
         "otherverse-drop-rules",
         "week-dungeon-rewards",
+        "ordinary-difficulty", "ordinary-difficulty-socket",
         "rift-daily-rules", "particular-hell-entry", "alternative-hell-tickets",
         "tayberrs-settlement",
         "champion-policy", "epic-road-admission",
