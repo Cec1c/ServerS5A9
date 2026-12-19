@@ -1,16 +1,25 @@
 # 已知问题与后续修复入口
 
-## 核心自测：普雷创建者位置断言失败
+## 无 PVF 核心自测（2026-12-19）
 
-2026-12-03 整理本包时，在 Windows + .NET SDK 10.0.404、清理 `DFO*` / `S5A9*` / `GM_ACCEPT*` 进程环境变量且没有实际 PVF 的条件下，执行 `--selftest-core`，首个失败为：
+`--selftest-core` 在 Windows 和 Linux 容器中均首先停在 `CharacterRenameCardTests.cs:125`。
+角色订婚后解约且未举办婚礼时，持久化记录可能含有 `"Wedding": null`。
+`CharacterRepository.Deletion.cs:116` 的 `HasUnsettledWeddingGift` 读取到该字段后继续查找 `Gifts`，会抛出 `InvalidOperationException`，中断删角。
 
-```text
-FAIL: 普通普雷创建者默认第1队第1格，仍保留原加入顺序Slot0
-```
+[隔离全扫](VALIDATION.md) 的 543 项中记录了 25 项失败。后续优先核对以下持久化和迁移问题。
 
-位置：`Server/DfoServer/SelfTests/PreyTeamProtocolTests.cs:117`，由 `SelfTestRunner.cs:26` 调用。断言期望创建后的唯一成员为 `Squad: 1, PreyPosition: 11, Slot: 0`。本次未进一步判断是业务实现、夹具还是断言期望需要修正。
+- 为婚礼信息缺失、为空及含未结礼金的记录分别验证删角行为。
+- `character_tutorial_read_flags` 尚未纳入 `CharacterRepository.CopyTables.cs` 的复制或忽略规则。同步核对删角夹具、周重置、认证和练习次数测试。
+- `AdventureNameTests`、`AdventureRepresentativeTests`、`AdventureExpeditionTests` 的旧库夹具给 `account_adventures` 提供 11 个值，当前表已有 12 列。
+- `RaidSongQuotaRepositoryTests` 在 `InviteEventStore.EnsureInviteAccount` 触发 SQLite 外键约束失败，需核对夹具的账户数据。
 
-同样命令使用来源版本的原部署程序集再跑一次，也在相同断言停止，退出码均为 1。因此这是本次导出前即可复现的问题，不是打包后新增的失败。本包保留此失败，便于团队在同一基线上修复；其后的核心用例没有被此次执行覆盖。
+后续还需统一忽略绝对日期时的相对期限规则，复核玩法、协议和管理接口的历史预期，并评估核心自测的分片运行时间。现阶段 `ci-required` 不包含该套件。
+
+## 已解决的普雷创建者位置断言
+
+2026-12-03 导出基线曾在 `PreyTeamProtocolTests.cs:117` 失败。`main` 上的普通普雷团长建团时尚未分队，初始值为 `Squad: 0, PreyPosition: 0, Slot: 0`。更新后的 `PreyTeamProtocolTests.cs:124–125` 已在 2026-12-19 复测通过。
+
+带 PVF 的 `PreyGuideTests.cs:168` 仍对普通模式保留旧位置预期，需在匹配资源下另行核对。
 
 ## 漩涡完整流程边界
 

@@ -2,6 +2,8 @@
 
 欢迎向 **ServerS5A9**（DNF 95 C# / .NET 10 + Rust + Docker/MariaDB 服务端）提交缺陷报告、协议修复、回归测试与文档改进。中文或 English 均可。
 
+[AGENTS.md](AGENTS.md) 汇总了仓库的架构边界、验证命令和公开提交要求。
+
 ## 1. 提交可复现的问题
 
 请在 [Issues](https://github.com/Cec1c/ServerS5A9/issues/new/choose) 选择对应模板：
@@ -22,6 +24,8 @@
 
 提交信息建议使用 Conventional Commits 风格。每个 PR 尽量聚焦单一问题，并在 PR 模板中说明触发条件、改动范围、MariaDB 迁移影响及实测结果。
 
+每个 PR 至少新增一份 [变更记录](changelog.d/README.md)，填写 `changelog.d/YYYYMMDD-<slug>.<type>.md` 的路径、变更内容和验证结果。已合并的片段保持不变。
+
 ## 3. 本地构建与验证命令
 
 在仓库根目录执行以下检查（构建不需要 `Script.pvf` 或现有数据库）：
@@ -31,9 +35,15 @@
 ```bash
 dotnet build ServerS5A9.slnx -c Release
 dotnet run --project Tools/ArchitectureCheck/ArchitectureCheck.csproj -c Release --no-build
+dotnet ./Server/DfoServer/bin/Release/net10.0/DfoServer.dll --selftest-admin
+dotnet ./Server/DfoServer/bin/Release/net10.0/DfoServer.dll --selftest-registration
 dotnet ./Server/DfoServer/bin/Release/net10.0/DfoServer.dll --help
 dotnet ./Server/DfoServer/bin/Release/net10.0/DfoServer.dll --selftest-tcp-list-json
 ```
+
+管理接口自测通过 `S5A9_ADMIN_TEST_MARIADB` 连接专用的 `s5a9_admin_test_*` 测试库。未配置时，MariaDB 集成项会显示 `SKIP`。请单独记录该项结果。
+
+需要复现无 PVF 核心自测时，运行 `dotnet ./Server/DfoServer/bin/Release/net10.0/DfoServer.dll --selftest-core`。2026-12-19 的诊断发现 25 项失败，常规运行会在首个错误处停止。该套件暂未纳入 CI 必过项，详见 [已知问题](docs/KNOWN_ISSUES.md)。
 
 持有匹配 `Script.pvf` 时，可按改动范围运行定向 TCP 回归组（运行参数必须放在测试命令之前，所有路径优先传绝对路径）：
 
@@ -55,10 +65,21 @@ docker compose --env-file .env.example --profile sidecar config --quiet
 ### Python 迁移工具与公开仓库卫生守卫
 
 ```bash
-python -m py_compile Tools/DbMigrate/generate_mariadb_schema.py Tools/DbMigrate/migrate_sqlite_to_mariadb.py scripts/check_public_hygiene.py
+python -m py_compile Tools/DbMigrate/*.py scripts/*.py
 python scripts/check_public_hygiene.py
+python -m unittest discover -s scripts -p "test_*.py" -v
+python scripts/check_changelog_fragments.py --base origin/main
 git diff --check
+git diff --cached --check
 ```
+
+先暂存新增片段。使用 Fork 时，基线应指向最新的上游 `main`。上面的通配符命令适用于 Bash。
+
+### GitHub Actions 的检查范围
+
+每个 PR 都运行路径分流、公开内容检查和片段校验。纯文档改动可跳过构建，未知代码路径会触发全部构建。`ci-required` 检查所有必跑任务和按路径选中的任务。推送到 `main` 和手动触发时运行全部构建，同时检查已有片段格式。
+
+首次通过外部 Fork 提交 PR 时，GitHub Actions 可能显示 `action_required`。这表示运行正等待维护者检查改动并点击 **Approve and run**，批准后才会开始执行。
 
 ## 4. 提交 PR 前的强制自检
 
