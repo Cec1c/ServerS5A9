@@ -189,9 +189,6 @@ internal static class DungeonPackets
         return body;
     }
 
-    // NOTI5 DUNGEON_PERMISSION：u16 count + 每项 u32 dungeonId、u8 state。
-    // 布局与参考实现 buildCurrentDungeonResourceStateEntriesBody 一致；state=0 不会进入快照。
-    // 这里只写世界地图悬浮需要开通的地下城编号，不写名称字符串。
     public static byte[] RevisedBeastSelectNotice(IReadOnlyList<int> dungeonIds)
     {
         ArgumentNullException.ThrowIfNull(dungeonIds);
@@ -221,19 +218,19 @@ internal static class DungeonPackets
         return body;
     }
 
-    public static byte[] Permission(IReadOnlyList<int> dungeonIds)
+    // NOTI5：世界地图悬浮项与角色已开放难度合并，每个编号只发送一次。
+    public static byte[] Permission(IReadOnlyDictionary<int, byte> states)
     {
-        ArgumentNullException.ThrowIfNull(dungeonIds);
-        int count = dungeonIds.Count;
-        if (count > ushort.MaxValue)
-            count = ushort.MaxValue;
+        ArgumentNullException.ThrowIfNull(states);
+        ushort count = checked((ushort)states.Count);
         byte[] body = new byte[2 + count * 5];
-        BinaryPrimitives.WriteUInt16LittleEndian(body, (ushort)count);
+        BinaryPrimitives.WriteUInt16LittleEndian(body, count);
         int at = 2;
-        for (int index = 0; index < count; index++)
+        foreach (var (id, state) in states)
         {
-            BinaryPrimitives.WriteUInt32LittleEndian(body.AsSpan(at), checked((uint)dungeonIds[index]));
-            body[at + 4] = 1;
+            if (id <= 0 || state is < 1 or > 4) throw new InvalidDataException("无效的地下城开放状态");
+            BinaryPrimitives.WriteUInt32LittleEndian(body.AsSpan(at), (uint)id);
+            body[at + 4] = state;
             at += 5;
         }
         return body;

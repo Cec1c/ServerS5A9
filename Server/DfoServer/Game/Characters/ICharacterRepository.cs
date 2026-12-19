@@ -25,6 +25,7 @@ internal interface ICharacterRepository
 {
     DfoServer.GameWorld.Characters.FatigueBatteryCatalog? FatigueBatteryCatalog => null;
     DfoServer.GameWorld.Adventure.AdventureCatalog? AdventureCatalog => null;
+    IReadOnlyList<(int DungeonId, byte Difficulty)> ReadOrdinaryDifficultyClears(AccountOwners.Lease owner, ushort characterId) => [];
     QuestStageState LoadQuestStageState(AccountOwners.Lease owner, Character expected);
     string ReadAdventureName(AccountOwners.Lease owner);
     bool AdventureNameExists(AccountOwners.Lease owner, string name);
