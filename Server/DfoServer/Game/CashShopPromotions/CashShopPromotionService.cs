@@ -10,6 +10,9 @@ namespace DfoServer.Game.CashShopPromotions;
 // 只解释当前商品归属并冻结完整赠礼；在线状态与事务仍由Session拥有。
 internal sealed class CashShopPromotionService(Func<CashShopPromotionCatalog> current, Func<int, ItemTemplate> item)
 {
+    static readonly long SpringGiftDeadline =
+        new DateTimeOffset(2020, 4, 9, 6, 0, 0, TimeSpan.FromHours(8)).ToUnixTimeSeconds();
+
     public CashShopPromotionCatalog Current => current();
 
     public static PromotionCatalogEntry? Select(CashShopPromotionCatalog catalog, CashShopPurchaseRequest request)
@@ -61,8 +64,13 @@ internal sealed class CashShopPromotionService(Func<CashShopPromotionCatalog> cu
         {
             var award = awards[offset];
             var template = item(award.ItemId);
+            // 部分旧版资源的众神降世第3～9套赠礼带有历史截止日。只让本活动新发的这七个外盒沿用商城期限设置。
+            // 不改写旧实例、相对期限、周期删除或其他活动的赠礼，入库与领取继续检查实例有效期。
+            bool restoreGift = purchase.IgnoreAbsoluteExpiration && rules.Scope == CashShopPromotionPageService.Scope &&
+                award.ItemId is >= 490705442 and <= 490705448 && template.Id == award.ItemId &&
+                template.Expiration.AbsoluteTime == SpringGiftDeadline;
             var attachment = InventoryRewardGrantService.CreateItem(template, new(InventoryListType.Main, 65),
-                InventoryRewardGrantService.Create(template, award.Count, now));
+                InventoryRewardGrantService.Create(template, award.Count, now, shopExpiration: restoreGift));
             deliveries.Add(new(PromotionMailKey.Create(order, award.PurchaseNumber, offset), recipient,
                 "商城赠礼", "累计购买赠礼，请查收附件。", 0, [attachment], now.ToUnixTimeSeconds()));
         }
