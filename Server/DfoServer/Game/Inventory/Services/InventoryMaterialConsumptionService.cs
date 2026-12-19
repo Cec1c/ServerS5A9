@@ -7,8 +7,12 @@ namespace DfoServer.Game.Inventory.Services;
 
 internal static class InventoryMaterialConsumptionService
 {
+    // 旧活动票的兼容上限和清除期限的历史值均视同长期票。仅使用发放时冻结的实例期限。
+    internal static int ExpiryOrder(InventoryItem item) =>
+        item.Core.ExpireTime is > 0 and < ItemExpiration.MaximumUnixTime ? item.Core.ExpireTime : int.MaxValue;
+
     public static InventoryResult Plan(InventorySnapshot before, IReadOnlyList<ItemMaterialCost> costs, EpicPieceCatalog pieces,
-        DateTimeOffset utcNow, int multiplier = 1)
+        DateTimeOffset utcNow, int multiplier = 1, IReadOnlyCollection<int>? earliestExpiryFirst = null)
     {
         if (multiplier <= 0)
             return InventoryResult.Reject();
@@ -62,15 +66,23 @@ internal static class InventoryMaterialConsumptionService
                             candidates.Add(item.Core.ItemId, indexes = []);
                         indexes.Add(index);
                     }
-                    foreach (var indexes in candidates.Values)
+                    foreach (var (id, indexes) in candidates)
+                    {
+                        bool timed = earliestExpiryFirst?.Contains(id) == true;
                         indexes.Sort((left, right) =>
                         {
+                            if (timed)
+                            {
+                                int expiry = ExpiryOrder(before.Items[left]).CompareTo(ExpiryOrder(before.Items[right]));
+                                if (expiry != 0) return expiry;
+                            }
                             var first = before.Items[left].Position;
                             var second = before.Items[right].Position;
                             // 旧Main先于公共容器，两类内部均按槽位稳定消费，不迁移原实例。
                             int byList = ((byte)first.List).CompareTo((byte)second.List);
                             return byList != 0 ? byList : first.Index.CompareTo(second.Index);
                         });
+                    }
                     planned = before.Items.Select(item => (InventoryItem?)item).ToArray();
                 }
                 int remaining = count;

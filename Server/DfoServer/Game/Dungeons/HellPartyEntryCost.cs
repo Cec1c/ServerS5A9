@@ -25,13 +25,21 @@ internal static class HellPartyEntryCost
         return minimumLevel is { } level and > 0 ? Math.Max(0, (40 * level - 1800) / 100 + 10) : 0;
     }
 
+    // 同类通行证先用最早到期的实例，期限相同仍按背包格号。先排序再去重，以免前排长期票遮住同号短期票。
+    static IEnumerable<int> PassIds(InventorySnapshot inventory, DateTimeOffset utcNow)
+    {
+        long now = utcNow.ToUnixTimeSeconds();
+        return inventory.Items.Where(item => item.Position.List == InventoryListType.Main &&
+                item.Core.EquipmentLockId == 0 && !item.Core.IsExpired(now))
+            .OrderBy(InventoryMaterialConsumptionService.ExpiryOrder).ThenBy(item => item.Position.Index)
+            .Select(item => item.Core.ItemId).Distinct();
+    }
+
     public static (HellPartyTicket? Ticket, InventoryPlan? Plan) OrdinaryPass(InventorySnapshot inventory,
         IReadOnlyList<OrdinaryHellPassCost> passes, int worldMapId, EpicPieceCatalog pieces, DateTimeOffset utcNow)
     {
-        var candidates = inventory.Items.Where(item => item.Position.List == InventoryListType.Main &&
-            item.Core.EquipmentLockId == 0 && !item.Core.IsExpired(utcNow.ToUnixTimeSeconds()))
-            .OrderBy(item => item.Position.Index).Select(item => passes.FirstOrDefault(row => row.ItemId == item.Core.ItemId))
-            .OfType<OrdinaryHellPassCost>().Where(row => row.AllowsWorldMap(worldMapId)).Distinct();
+        var candidates = PassIds(inventory, utcNow).Select(id => passes.FirstOrDefault(row => row.ItemId == id))
+            .OfType<OrdinaryHellPassCost>().Where(row => row.AllowsWorldMap(worldMapId));
         foreach (var candidate in candidates)
         {
             var pass = Plan(inventory, [candidate.ItemId], candidate.Count, pieces, utcNow);
@@ -43,10 +51,8 @@ internal static class HellPartyEntryCost
     public static (HellPartyTicket? Ticket, InventoryPlan? Plan) LegendPass(InventorySnapshot inventory,
         IReadOnlyList<LegendHellPassCost> passes, EpicPieceCatalog pieces, DateTimeOffset utcNow)
     {
-        var candidates = inventory.Items.Where(item => item.Position.List == InventoryListType.Main &&
-            item.Core.EquipmentLockId == 0 && !item.Core.IsExpired(utcNow.ToUnixTimeSeconds()))
-            .OrderBy(item => item.Position.Index).Select(item => passes.FirstOrDefault(row => row.ItemId == item.Core.ItemId))
-            .OfType<LegendHellPassCost>().Distinct();
+        var candidates = PassIds(inventory, utcNow).Select(id => passes.FirstOrDefault(row => row.ItemId == id))
+            .OfType<LegendHellPassCost>();
         foreach (var candidate in candidates)
         {
             var pass = Plan(inventory, [candidate.ItemId], candidate.Count, pieces, utcNow);
@@ -58,11 +64,9 @@ internal static class HellPartyEntryCost
     public static (HellPartyTicket? Ticket, HellPartyTicket? Stone, InventoryPlan? Plan) CosmoPass(InventorySnapshot inventory,
         IReadOnlyList<CosmoPassCost> passes, EpicPieceCatalog pieces, DateTimeOffset utcNow)
     {
-        // 按有效背包槽位选择完整可支付的费用组合；星空券还须同时具备资源声明的额外灵石。
-        var candidates = inventory.Items.Where(item => item.Position.List == InventoryListType.Main &&
-            item.Core.EquipmentLockId == 0 && !item.Core.IsExpired(utcNow.ToUnixTimeSeconds()))
-            .OrderBy(item => item.Position.Index).Select(item => passes.FirstOrDefault(row => row.ItemId == item.Core.ItemId))
-            .OfType<CosmoPassCost>().Distinct();
+        // 仅选择完整可支付的组合；星空券还须同时具备资源声明的额外灵石。
+        var candidates = PassIds(inventory, utcNow).Select(id => passes.FirstOrDefault(row => row.ItemId == id))
+            .OfType<CosmoPassCost>();
         foreach (var candidate in candidates)
         {
             var pass = Plan(inventory,[candidate.ItemId],candidate.Count,pieces,utcNow);
@@ -79,9 +83,20 @@ internal static class HellPartyEntryCost
         EpicPieceCatalog pieces, DateTimeOffset utcNow)
     {
         if (count <= 0) return (null, null);
-        foreach (int itemId in candidates.Where(id => id > 0).Distinct())
+        var ids = candidates.Where(id => id > 0).Distinct();
+        if (candidates.Count > 1)
         {
-            var spent = InventoryMaterialConsumptionService.Plan(inventory, [new ItemMaterialCost(itemId, count)], pieces, utcNow);
+            // 多种邀请函或灵石可替代时按最早有效期限尝试，同期限沿用候选表顺序，仍不混扣不同编号。
+            long now = utcNow.ToUnixTimeSeconds();
+            ids = ids.OrderBy(id => inventory.Items
+                .Where(item => item.Core.ItemId == id && item.Position.List is InventoryListType.Main or InventoryListType.AccountCommon &&
+                    item.Core.EquipmentLockId == 0 && !item.Core.IsExpired(now))
+                .Select(InventoryMaterialConsumptionService.ExpiryOrder).DefaultIfEmpty(int.MaxValue).Min());
+        }
+        foreach (int itemId in ids)
+        {
+            var spent = InventoryMaterialConsumptionService.Plan(inventory, [new ItemMaterialCost(itemId, count)], pieces,
+                utcNow, earliestExpiryFirst: [itemId]);
             if (spent.Accepted && spent.Plan is { } plan) return (new(itemId, count), plan);
         }
         return (null, null);

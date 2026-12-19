@@ -1183,7 +1183,8 @@ internal sealed partial class GameSession
             ItemMaterialCost[] costs = installing.LegendTicket is { } stone
                 ? [new(hellTicket.ItemId, hellTicket.Count), new(stone.ItemId, stone.Count)]
                 : [new(hellTicket.ItemId, hellTicket.Count)];
-            var spent = InventoryMaterialConsumptionService.Plan(character.Inventory, costs, hellPieces, (timeProvider ?? TimeProvider.System).GetUtcNow());
+            var spent = InventoryMaterialConsumptionService.Plan(character.Inventory, costs, hellPieces,
+                (timeProvider ?? TimeProvider.System).GetUtcNow(), earliestExpiryFirst: costs.Select(cost => cost.ItemId).ToArray());
             if (!spent.Accepted || spent.Plan is not { } hellPlan) return null;
             entryItems = hellPlan;
             hellSlots = hellPlan.ChangedSlots;

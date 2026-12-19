@@ -189,11 +189,14 @@ internal sealed partial class GameSession
         var now = (timeProvider ?? TimeProvider.System).GetUtcNow();
         EpicPieceCatalog? costPieces = dungeon.HellPieces ?? dungeon.EntryPieces ?? dungeon.ChannelCost?.Pieces;
         InventoryPlan? items = null;
+        int[]? hellCosts = null;
         if (dungeon.HellTicket is { } ticket)
         {
             if (dungeon.HellPieces is not { } pieces) return null;
             costs.Add(new(ticket.ItemId, ticket.Count));
             if (dungeon.LegendTicket is { } stone) costs.Add(new(stone.ItemId, stone.Count));
+            // 后续还会加入频道材料，仅对当前成员的深渊费用按期限扣除。
+            hellCosts = costs.Select(cost => cost.ItemId).ToArray();
         }
         if (dungeon.Entry.EntryItem is { } cost)
         {
@@ -204,7 +207,8 @@ internal sealed partial class GameSession
         if (costs.Count > 0)
         {
             if (costPieces is null) return null;
-            var result = InventoryMaterialConsumptionService.Plan(Selected.Inventory, costs.ToArray(), costPieces, now);
+            var result = InventoryMaterialConsumptionService.Plan(Selected.Inventory, costs, costPieces, now,
+                earliestExpiryFirst: hellCosts);
             if (!result.Accepted) return null;
             items = result.Plan;
         }

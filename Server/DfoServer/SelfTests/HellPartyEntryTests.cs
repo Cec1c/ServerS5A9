@@ -27,6 +27,7 @@ internal static partial class HellPartyEntryTests
         HellApcFactionTests.RunCore();
         OrdinaryPassCore();
         LegendPassCore();
+        ExpiringTickets();
         Bytes(DungeonPackets.SelectionNotice(), new byte[42], "空深渊资格名单保持原42字节选图通知");
         byte[] expected = new byte[46];
         expected[8] = 2; expected[11] = 3;
@@ -48,6 +49,53 @@ internal static partial class HellPartyEntryTests
             !InfernoQuestUnlock.Satisfied(10110, new HashSet<int> { 6080 }) &&
             InfernoQuestUnlock.Pairs.All(pair => InfernoQuestUnlock.Satisfied(pair.InfernoQuest, new HashSet<int> { pair.HellQuest })),
             "区域深渊任务视为满足对应时空裂缝外传选图与入场");
+    }
+
+    static void ExpiringTickets()
+    {
+        const int now = 1_800_000_000, early = now + 120, later = now + 900;
+        var time = DateTimeOffset.FromUnixTimeSeconds(now);
+        var pieces = new EpicPieceCatalog("[piece list]\n700001 700002\n[/piece list]");
+        InventoryItem Ticket(short slot, int id, int expiry, int count = 1) =>
+            new(slot, new(InventoryListType.Main, slot), new(id, ItemKind.Material, count) { ExpireTime = expiry });
+
+        var locked = Ticket(128, 10300886, now + 1);
+        var bag = new InventorySnapshot([
+            Ticket(121, 8247, 0), Ticket(122, 10300886, later), Ticket(123, 490703079, early),
+            Ticket(124, 10300886, early), Ticket(125, 490703079, now), Ticket(126, 10161613, now + 2),
+            locked with { Core = locked.Core with { EquipmentLockId = 1 } }]);
+        OrdinaryHellPassCost[] ordinary = [new(8247, 1), new(10300886, 1), new(490703079, 1),
+            new(10161613, 1) { ExceptionScopes = [49] }];
+        var pass = HellPartyEntryCost.OrdinaryPass(bag, ordinary, 49, pieces, time);
+        That(pass.Ticket?.ItemId == 490703079 && pass.Plan!.ChangedSlots is [{ Index: 123 }],
+            "哈林跳过区域不适用、锁定或恰好到期的票，同截止时间按格号");
+        pass = HellPartyEntryCost.OrdinaryPass(pass.Plan!.After, ordinary, 49, pieces, time);
+        That(pass.Ticket?.ItemId == 10300886 && pass.Plan!.ChangedSlots is [{ Index: 124 }],
+            "不同票号和同号分堆均先扣最近到期的票，保留永久票");
+
+        var stars = new InventorySnapshot([Ticket(121, 10306033, 0), Ticket(122, 490703917, early),
+            Ticket(123, 490705058, later), Ticket(124, 490013046, ItemExpiration.MaximumUnixTime, 2)]);
+        That(HellPartyEntryCost.LegendPass(stars, [new(10306033, 1), new(490703917, 1)], pieces, time)
+            .Ticket?.ItemId == 490703917, "星空优先扣可用的限时票");
+        CosmoPassCost[] cosmo = [new(490705058, 1, 0), new(490703917, 1, 2)];
+        var paid = HellPartyEntryCost.CosmoPass(stars, cosmo, pieces, time);
+        That(paid is { Ticket.ItemId: 490703917, Stone.Count: 2, Plan.After.Items.Length: 2 },
+            "限时星空券抵超星空仍收足额灵石");
+        var shortBag = stars with { Items = stars.Items.RemoveAt(3) };
+        That(HellPartyEntryCost.CosmoPass(shortBag, cosmo, pieces, time) is
+            { Ticket.ItemId: 490705058, Stone: null, Plan.After.Items.Length: 2 }, "没有额外灵石时用可独立抵扣的超星空券");
+        var stones = new InventorySnapshot([Ticket(121, 490013046, int.MaxValue, 2), Ticket(122, 10305821, early, 2),
+            Ticket(123, 490013823, now + 1)]);
+        That(HellPartyEntryCost.Plan(stones, HellPartyEntryCost.LegendStones, 2, pieces, time)
+            .Ticket?.ItemId == 10305821, "最早的灵石不足整笔则顺延，不混扣不同编号");
+        var mixed = new InventorySnapshot([Ticket(121, 3330, 0, 40), Ticket(122, 3330, later, 25), Ticket(123, 3330, early, 10),
+            Ticket(124, 999, 0), Ticket(125, 999, early)]);
+        var spent = InventoryMaterialConsumptionService.Plan(mixed, [new(3330, 30), new(999, 1)], pieces, time,
+            earliestExpiryFirst: [3330]).Plan!.After;
+        That(spent.Items.Select(i => (i.Position.Index, i.Core.Count)).SequenceEqual(new (short, int)[] { (121, 40), (122, 5), (125, 1) }),
+            "组队混合费用仅按期限跨堆扣同号邀请函，频道材料仍按原顺序");
+        That(InventoryMaterialConsumptionService.Plan(mixed, [new(3330, 30)], pieces, time).Plan!.ChangedSlots is [{ Index: 121 }],
+            "其他消耗仍按原槽位，不受深渊优先级影响");
     }
 
     static void OrdinaryPassCore()
