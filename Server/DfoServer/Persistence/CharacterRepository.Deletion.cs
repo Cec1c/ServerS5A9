@@ -114,6 +114,7 @@ internal sealed partial class CharacterRepository
         {
             using var doc = JsonDocument.Parse(json);
             if (!doc.RootElement.TryGetProperty("Wedding", out var wedding) ||
+                wedding.ValueKind != JsonValueKind.Object ||
                 !wedding.TryGetProperty("Gifts", out var gifts) ||
                 gifts.ValueKind != JsonValueKind.Array)
                 return false;
@@ -264,6 +265,8 @@ internal sealed partial class CharacterRepository
             "character_fatigue_reset_days", "character_fatigue_battery",
             // 教程已读位按角色外键级联清除，删角不需要额外回写。
             "character_tutorial_read_flags",
+            // MariaDB 兼容表以 (character_id, account) 外键随角色级联删除。
+            "character_dungeon_permissions", "character_tower_of_dazzlement",
             // 原翻牌回执删除时级联清除刷新标记，子表没有account列。
             "character_clear_reward_resets",
             "character_server_item_usage",

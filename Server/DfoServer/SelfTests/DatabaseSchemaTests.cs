@@ -133,6 +133,12 @@ internal static partial class DatabaseSchemaTests
         if (Query(db, "SELECT count(*) FROM pragma_table_info('account_card_memberships') WHERE name='returning_player_expires'") is 1L)
             Execute(db, "ALTER TABLE account_card_memberships DROP COLUMN returning_player_expires");
     }
+    internal const string InsertLegacyAdventure = """
+        INSERT INTO account_adventures(account,revision,name,created_date,level,experience,remainder,
+            capsule_experience,brave_experience,points,month)
+        VALUES('legacy',7,'LegacyGroup',20261011,1,0,'0',0,0,zeroblob(20),202610)
+        """;
+
     internal static void RemoveAdventureNames(DbConnection db)
     {
         RewindQuestSceneClearSchema(db);

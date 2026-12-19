@@ -189,6 +189,12 @@ internal static class MariaDbBackendTests
             var clears = reloadedRepo.ReadOrdinaryDifficultyClears(owner1, created1.Id);
             That(clears.Count == 2 && clears.All(row => row.DungeonId == 104) && clears.Max(row => row.Difficulty) == 2,
                 "MariaDB 读回的最高通关难度不受较快低档成绩影响");
+            var copy = reloadedRepo.CopyCharacter(owner1, new(created1.Name, created1.Id, created1.Revision,
+                "MariaCopy", created1.Position, created1.Position));
+            That(copy.Id != created1.Id && reloadedRepo.ReadOrdinaryDifficultyClears(owner1, copy.Id).Count == 0,
+                "MariaDB 复制角色通过关联表检查，不继承来源通关成绩");
+            reloadedRepo.Delete(owner1, reloadedRepo.LoadDeletionTarget(owner1, copy.Slot));
+            That(reloadedRepo.List(owner1).Single().Id == created1.Id, "MariaDB 删除副本保留原角色");
         }
         using (var owner2 = owners.Acquire("maria_user_2", static () => { }))
         {

@@ -854,6 +854,10 @@ internal static partial class SessionPlanningTests
                     0,6177,1,1,0,1,1,1,0,0,0,'{}','[]','[]',1);
                 INSERT INTO character_quest_stage_witnesses VALUES({{id}},'planning','1234567890abcdef1234567890abcdef',30,1,13,1,'Granted','{}');
                 INSERT INTO character_quest_stage_claims VALUES({{id}},'planning','1234567890abcdef1234567890abcdef','1234567890abcdef1234567890abcdef',13,1,2,1,1);
+                INSERT INTO character_dungeon_best_clear_times VALUES({{id}},'planning',1,0,15000,'1234567890abcdef1234567890abcdef',1);
+                INSERT INTO character_dazzlement_tower_progress VALUES({{id}},'planning',20261015,1,1,0,'[]','[]');
+                INSERT INTO character_dazzlement_tower_clears VALUES({{id}},'instance','planning','event',1,20261015,20261020,1,1,1,0,'[]');
+                INSERT INTO character_quick_swap VALUES({{id}},'planning',0,1,'[]');
                 INSERT INTO character_dungeon_settlement_receipts(character_id,account,event_id,instance_id,quest_id,task_attempt,epoch,
                   dungeon_id,map_id,death_events,report_body,generation,base_experience,rank_experience,total_experience,
                   rank_bonus_index,rule_id,resource_source,before_level,after_level,before_experience,after_experience,revision)
@@ -874,6 +878,7 @@ internal static partial class SessionPlanningTests
                 INSERT INTO character_clear_reward_resets(character_id,instance_id) VALUES({{id}},'instance');
                 INSERT INTO character_dungeon_card_options VALUES({{id}},'planning','instance','{}',NULL,NULL,NULL,NULL,NULL,NULL,NULL);
                 INSERT INTO character_dungeon_tournament_rewards VALUES({{id}},'planning','instance','{}',0,0,'[{},{}]',NULL,1);
+                INSERT INTO character_tutorial_read_flags(character_id,account,flag_index) VALUES({{id}},'planning',101);
                 INSERT INTO character_tutorial_state VALUES({{id}},'planning',7115,0,0);
                 INSERT INTO character_tutorial_receipts VALUES({{id}},'planning','abcdef1234567890abcdef1234567890','skip',
                   '1234567890abcdef1234567890abcdef',0,0,0,0,0,0,1,'{}');
