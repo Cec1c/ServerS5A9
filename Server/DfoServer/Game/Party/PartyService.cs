@@ -22,6 +22,18 @@ internal sealed record PartySnapshot(ushort Id, PartyMember[] Members, byte Lead
 {
     public SemaphoreSlim Commands { get; } = new(1, 1);
     public PartySettings Settings { get; init; } = PartySettings.Default;
+    // 芮兹开战前，客户端会先比较已占席位数和队伍容量，不足时根本不发 CMD1652。
+    // 仅对等待区内本队成员显示当前人数。跨区时只刷新切区本人，因此不能等全员到齐才切换。
+    // 实际招募容量、成员槽号和完整名册不变；服务端开战仍逐人检查是否已到达等待区。
+    public PartySettings SettingsFor(GameSession recipient)
+    {
+        if (Settings is { Kind: 5, KindArgument: 0 or 1 } && Members.Length is >= 1 and <= 4 &&
+            Members.Length < Settings.Capacity && recipient is { Phase: SessionPhase.Town, ChannelEntry.Type: 54 } &&
+            recipient.Selected is { Position.Town: 67, Position.Area: 2 } selected &&
+            Members.Any(m => ReferenceEquals(m.Actor.Session, recipient) && m.Actor.Character.Id == selected.Id && m.IsCurrent()))
+            return Settings with { Capacity = (byte)Members.Length };
+        return Settings;
+    }
     public Guid? EvildomWarBattleId { get; init; }
     public Guid? FiendwarBattleId { get; init; }
     public Guid? PreyBattleId { get; init; }
@@ -258,6 +270,11 @@ internal sealed partial class PartyService
                     if (party.Members.Single(m => ReferenceEquals(m.Actor.Session, session)).Slot != party.Leader ||
                         party.Members.Length > settings.Capacity || party.Members.Any(m => !m.IsCurrent() || m.Actor.Session.Phase != SessionPhase.Town))
                         return Reject(21);
+                    // 等待区编辑标题或切换普通/困难时，客户端可能把显示人数原样回填到 CMD12。
+                    // 只还原这次回填，避免两人改名后队伍永久变成两人上限。
+                    if (settings is { Kind: 5, KindArgument: 0 or 1 } && settings.Capacity < party.Settings.Capacity &&
+                        settings.Capacity == party.SettingsFor(session).Capacity)
+                        settings = settings with { Capacity = party.Settings.Capacity };
                     if (party.Settings == settings) return new(0, []);
                     party = party with { Settings = settings, Revision = ++revision };
                 }

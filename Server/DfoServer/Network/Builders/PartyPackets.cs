@@ -68,14 +68,15 @@ internal static class PartyPackets
     });
 
     public static byte[] Directory(byte server, byte channel, PartySnapshot[] rows, int total,
-        Func<PartySnapshot, PartyInfoExtension?>? extensionFor = null) => SocialPackets.Build(w =>
+        Func<PartySnapshot, PartyInfoExtension?>? extensionFor = null,
+        Func<PartySnapshot, PartySettings>? settingsFor = null) => SocialPackets.Build(w =>
     {
         // 查询头重置旧行的排序索引（不删除队内对象），随后按包内次序安装至多三页。
         // 总数为0必须回0页；空结果却回1页会令023B9F2E反复触发纠正页码查询。
         w.Write(checked((ushort)rows.Length)); w.Write(checked((ushort)((total + 9) / 10)));
         foreach (var row in rows)
             InformationBlock(w, row.Id, server, channel, row.Members.Select(m => (m.Slot, m.Actor.Character.Id)).ToArray(),
-                row.Leader, 0, row.Settings, extensionFor?.Invoke(row));
+                row.Leader, 0, settingsFor?.Invoke(row) ?? row.Settings, extensionFor?.Invoke(row));
     });
 
     static void InformationBlock(BinaryWriter w, ushort id, byte server, byte channel,

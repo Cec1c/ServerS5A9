@@ -94,7 +94,7 @@ internal sealed class PartyDirectoryProjection : IAsyncDisposable
                                 member.PremiumPcRoom, returningAdventurerType: member.ReturningAdventurerType, marriage: context.MarriageAppearance), "party_directory_actor", QueryGuard);
                     await context.Notify(NotiPacketType.PARTY_INFO, PartyPackets.Directory(identity.Channel.ServerIndex,
                         checked((byte)identity.Channel.Number), rows, candidates.Length,
-                        row => PartyProjection.BuildExtension(row.Members)), "party_directory_query",
+                        row => PartyProjection.BuildExtension(row.Members), row => row.SettingsFor(session)), "party_directory_query",
                         QueryGuard);
                     continue;
                 }

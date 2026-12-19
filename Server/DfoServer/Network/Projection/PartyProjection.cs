@@ -141,7 +141,7 @@ internal static class PartyProjection
                 Post(NotiPacketType.USER_UDP_IP_PORT, Endpoints(),
                     notice.SceneRebind ? "party_scene_rebind_endpoints" : "party_scene_endpoints");
                 Post(NotiPacketType.PARTY_INFO, PartyPackets.Information(party.Id, channel.ServerIndex,
-                    checked((byte)channel.Number), members, party.Leader, false, party.Settings, extension),
+                    checked((byte)channel.Number), members, party.Leader, false, party.SettingsFor(context.Session), extension),
                     notice.SceneRebind ? "party_scene_rebind_info" : "party_scene_info");
                 Post(NotiPacketType.UDP_HOST, PartyPackets.Host(party.Leader),
                     notice.SceneRebind ? "party_scene_rebind_host" : "party_scene_host");
@@ -197,7 +197,7 @@ internal static class PartyProjection
                 Post(NotiPacketType.WALKOUT, PartyPackets.Kicked(notice.Recipient.Slot), "party_kicked");
             Post(NotiPacketType.PARTY_INFO, PartyPackets.Information(party.Id, channel.ServerIndex, checked((byte)channel.Number),
                 party.Members.Select(m => (m.Slot, m.Actor.Character.Id)).ToArray(), party.Leader,
-                notice.Kind == PartyNoticeKind.Removed, party.Settings, extension), "party_info");
+                notice.Kind == PartyNoticeKind.Removed, party.SettingsFor(context.Session), extension), "party_info");
             if (notice.Kind == PartyNoticeKind.Updated && !context.PreySideSwitchMinimal)
             {
                 // 官方建队/入队/成员增减始终是「153 全员实时 → 11 全员端点 → 09 action0 全量 → 26 主机」各一次：

@@ -99,7 +99,7 @@ internal sealed partial class DungeonHandler
         var channel = members[0].Identity.Channel;
         await context.Notify(NotiPacketType.PARTY_INFO,
             PartyPackets.Information(party.Id, channel.ServerIndex, checked((byte)channel.Number),
-                members.Select(m => (m.Slot, m.Actor.Character.Id)).ToArray(), party.Leader, false, party.Settings,
+                members.Select(m => (m.Slot, m.Actor.Character.Id)).ToArray(), party.Leader, false, party.SettingsFor(context.Session),
                 PartyProjection.BuildExtension(members)), "party_dungeon_roster", guard);
         await context.Notify(NotiPacketType.USER_UDP_IP_PORT, endpoints, "party_dungeon_endpoints", guard);
         await context.Notify(NotiPacketType.PARTY_MEMBER_REALTIME_INFO,
