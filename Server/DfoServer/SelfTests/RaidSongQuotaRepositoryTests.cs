@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Text.Json;
 using DfoServer.Game.Accounts;
+using DfoServer.Game.Auth;
 using DfoServer.Game.BattlePass;
 using DfoServer.Game.Characters;
 using DfoServer.Game.Currency;
@@ -126,6 +127,7 @@ internal static class RaidSongQuotaRepositoryTests
         world.Advance(0, first);
         var second = world.Seal(1);
         world.Accept(1, world.Repository.CommitLukePhase(world.Pending(1)));
+        That(world.InviteClears() == 1, "二阶段结算为参团账号记录首次通关");
         That(second.Eligible && Songs(second.Offers[0].Grants) == 100 && world.MemorySongs(1) == 100, "消耗持有后二阶段按恢复的额度发出100");
     }
 
@@ -267,7 +269,9 @@ internal static class RaidSongQuotaRepositoryTests
             Database = Path.Combine(root, name + ".db");
             Repository = new CharacterRepository(Database);
             Repository.ConfigureBattlePassMissions(Policy);
-            Owner = owners.Acquire("song-cap", () => { });
+            const string account = "song-cap";
+            new AuthenticationService(new AuthenticationRepository(Database)).Create(account, nameof(RaidSongQuotaRepositoryTests));
+            Owner = owners.Acquire(account, () => { });
             var origin = new Location(32, 4, 10, 10);
             var map = new TownMap("fixture/wait.map", [new(new(0, 0, 20, 20), [], [])], [], false, []);
             var towns = new TownCatalog(new() { [(32, 4)] = new(32, 4, 1, [], [], [], origin, map, [], []) },
@@ -460,6 +464,8 @@ internal static class RaidSongQuotaRepositoryTests
 
         public long Mission() => Repository.ReadBattlePassMissions(Owner, Origin)!.Slots
             .Single(row => BattlePassUndefeatedSongSource.Matches(row.Instance.Key.Category, row.Instance.Definition)).Count;
+
+        public long InviteClears() => Number($"SELECT count(*) FROM invite_accounts WHERE clear_character={Actor.Character} AND clear_at IS NOT NULL");
 
         public long ReceiptCount() => Number("SELECT count(*) FROM character_raid_reward_receipts");
 

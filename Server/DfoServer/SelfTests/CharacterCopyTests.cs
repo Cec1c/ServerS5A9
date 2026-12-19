@@ -22,6 +22,8 @@ internal static partial class CharacterCopyTests
         using (var f = new Fixture())
         {
             var source = f.LoadSource();
+            f.Sql($"INSERT INTO character_dungeon_best_clear_times VALUES({source.Id},'copy-account',1,0,15000,'1234567890abcdef1234567890abcdef',1)");
+            f.Sql($"INSERT INTO character_tutorial_read_flags(character_id,account,flag_index) VALUES({source.Id},'copy-account',101)");
             f.Sql($"INSERT INTO character_hotkey_settings VALUES({source.Id},'copy-account',0,X'4930310937370A')");
             f.Sql($"INSERT INTO character_epic_wishes(character_id,account,item_ids) VALUES({source.Id},'copy-account','[5000,0,7000,0,0]')");
             f.Sql("INSERT INTO account_daily_attendance_days VALUES('copy-account',20261104,2);" +
@@ -70,6 +72,11 @@ internal static partial class CharacterCopyTests
                 f.Scalar($"SELECT count(*) FROM character_epic_wishes WHERE character_id={source.Id}") == 1 &&
                 f.ScalarText($"SELECT item_ids FROM character_epic_wishes WHERE character_id={source.Id}") == "[5000,0,7000,0,0]",
                 "角色复制保留同账号五槽祈愿顺序，重写新角色外键且来源行不变");
+            That(f.Scalar($"SELECT count(*) FROM character_dungeon_best_clear_times WHERE character_id={source.Id}") == 1 &&
+                f.Scalar($"SELECT count(*) FROM character_dungeon_best_clear_times WHERE character_id={copy.Id}") == 0,
+                "通关成绩只属于原角色，复制不继承历史成绩");
+            That(f.Scalar($"SELECT count(*) FROM character_tutorial_read_flags WHERE character_id IN ({source.Id},{copy.Id}) AND account='copy-account' AND flag_index=101") == 2,
+                "复制角色继承教程已读标记，原角色保留独立记录");
             That(f.Scalar($"SELECT count(*) FROM character_hotkey_settings WHERE character_id IN ({source.Id},{copy.Id}) AND account='copy-account' AND profile=0 AND hotkeys=X'4930310937370A'") == 2,
                 "角色复制原样保留键位并重写新角色身份，来源键位保持");
             f.Sql($"UPDATE character_hotkey_settings SET hotkeys=X'4930310935350A' WHERE character_id={copy.Id}");

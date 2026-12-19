@@ -122,7 +122,9 @@ internal static class CharacterRenameCardTests
             End(engagement);
             repository = new(path);
             That(repository.ListRoster(owner).Single().RenamePending && repository.ReadNameHistory(owner, role.Id).SequenceEqual(history), "重开仓储恢复待改名资格与历史");
-            repository.Delete(owner, repository.LoadDeletionTarget(owner, role.Slot));
+            var deletion = repository.LoadDeletionTarget(owner, role.Slot);
+            That(!deletion.MarriageBusy, "订婚解除后未举办婚礼（Wedding 为 null），不应被未结礼金阻止删角");
+            repository.Delete(owner, deletion);
             That(!repository.ListRoster(owner).Any() && repository.ReadNameHistory(owner, role.Id).IsEmpty, "删除角色一并删除待改名资格和历史，不留外键孤儿");
             VerifySession();
             Sql("DROP TABLE character_rename_pending; CREATE TABLE character_rename_pending(unknown INTEGER)");
