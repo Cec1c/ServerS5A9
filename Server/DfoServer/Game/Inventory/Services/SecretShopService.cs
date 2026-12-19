@@ -1,7 +1,9 @@
 using System.Collections.Immutable;
 using DfoServer.Game.Characters;
+using DfoServer.Game.Currency;
 using DfoServer.Game.Dungeons;
 using DfoServer.Game.Inventory.Models;
+using DfoServer.GameWorld.Dungeons;
 using DfoServer.GameWorld.Items;
 
 namespace DfoServer.Game.Inventory.Services;
@@ -13,7 +15,9 @@ internal sealed class SecretShopService(SecretShopCatalog rules, ItemCatalog ite
 
     public bool Supports(DungeonEntryPlan entry) => entry.IsOrdinary && !entry.IsPractice &&
         !entry.IsTrainingRoom && !entry.IsClassExperience && entry.RaidEntry is null &&
-        !entry.IsHellLegend && !entry.IsCosmo && !entry.IsInfernoParty && entry.HellParty is null &&
+        // 超星空也要在结算前发送本局279（含1000），避免客户端沿用上局商人和商品。
+        !entry.IsHellLegend && (!entry.IsCosmo || entry.DungeonId == DungeonCosmoRewardCatalog.DungeonId) &&
+        !entry.IsInfernoParty && entry.HellParty is null &&
         !entry.HiddenSecretShop && entry.EvildomWarMode is null;
 
     public int Merchant(uint dungeonId, byte level, byte difficulty, Func<int, int> draw)
@@ -89,15 +93,30 @@ internal sealed class SecretShopService(SecretShopCatalog rules, ItemCatalog ite
             [new(request.ItemId, count)], items, goldLimits, pieces, now);
         if (!grant.Accepted) return Reject(4, "secret_shop_inventory_full");
         var after = grant.Plan!.After;
-        // ACK296创建普通背包对象；虚拟货币、账号材料和特殊容器不伪装成Main实体。
-        var received = after.Items.FirstOrDefault(item => item.Position.List == InventoryListType.Main &&
-            item.Core.ItemId == request.ItemId && item.Core.Count >
-            (paid.Find(item.Position)?.Core is { } old && old.ItemId == request.ItemId ? old.Count : 0));
-        if (received is null) return Reject(17, "secret_shop_unsupported_receipt");
         int remaining = offer.Remaining - count;
+        SecretShopPurchaseReceipt receipt;
+        if (CurrencyWallet.RewardKind(request.ItemId) is { } currency)
+        {
+            // 晶块走账号钱包。奖励发放可能在上限截断，购买必须整笔足额到账。
+            if (currency is < CurrencyKind.BlackCube or > CurrencyKind.GoldCube ||
+                ItemSlotBoundService.CurrencySlot(currency) is not { } slot)
+                return Reject(17, "secret_shop_unsupported_receipt");
+            long balance = CurrencyWallet.Get(after, currency);
+            if (balance - CurrencyWallet.Get(paid, currency) != count)
+                return Reject(0x85, "secret_shop_currency_limit");
+            receipt = new(new(InventoryListType.Main, slot), new(request.ItemId, template.Kind, checked((int)balance)), remaining);
+        }
+        else
+        {
+            var received = after.Items.FirstOrDefault(item => item.Position.List == InventoryListType.Main &&
+                item.Core.ItemId == request.ItemId && item.Core.Count >
+                (paid.Find(item.Position)?.Core is { } old && old.ItemId == request.ItemId ? old.Count : 0));
+            if (received is null) return Reject(17, "secret_shop_unsupported_receipt");
+            receipt = new(received.Position, received.Core, remaining);
+        }
         return new(state with { Offers = state.Offers.SetItem(index, offer with { Remaining = remaining }) },
             new(true, 0, new(character.Inventory, after, "secret_shop_buy", new(character, requirePosition: true))),
-            new(received.Position, received.Core, remaining));
+            receipt);
     }
 
     static int Roll(int bound, Func<int, int> draw)

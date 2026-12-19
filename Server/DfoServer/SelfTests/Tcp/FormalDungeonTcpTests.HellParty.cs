@@ -217,7 +217,13 @@ internal static partial class FormalDungeonTcpTests
             peer.Expect(0, 36);
             peer.Barrier();
         }
+        await RunCosmoShopAsync(source, Path.Combine(root, "hell-party-cosmo"), resources);
+    }
+
+    internal static async Task RunCosmoShopAsync(ServerOptions source, string root, TcpTestResources resources)
+    {
         // #616：同一连接先拒绝省略模式的请求，再验证合法超星空完整入场和两种材料落库。
+        var growth = resources.Growth;
         var cosmoArea = resources.Towns.Areas.Values.First(row => row.DungeonWorldMap is { } world &&
             resources.Towns.DungeonMaps[world].Options.Any(option => option.DungeonId == 7191));
         var cosmoDone = new HashSet<int>(cosmoArea.Quests) { 6080, 10112 };
@@ -225,8 +231,13 @@ internal static partial class FormalDungeonTcpTests
         var cosmoWalk = cosmoArea.Map(cosmoDone).Bounds.First(row => row.Conditions.Length == 0 && row.Quests.All(cosmoDone.Contains)).Bounds;
         var cosmoPosition = new Location(cosmoArea.Town, cosmoArea.Area, checked((ushort)(cosmoWalk.X + cosmoWalk.Width / 2)),
             checked((ushort)(cosmoWalk.Y + cosmoWalk.Height / 2)));
-        foreach (bool usePass in new[] { false, true })
+        foreach (var (usePass, visible) in new[] { (false, false), (true, true) })
         {
+            await using var fixture = new TcpTestFixture(source, Path.Combine(root, visible ? "cosmo-shop" : "cosmo-no-shop"),
+                resources: resources, gm: true, secretShopRules: visible ? Inventory.SecretShopTests.GuaranteedCubes() : Inventory.SecretShopTests.Silent());
+            await fixture.StartAsync();
+            That(DevelopmentGmClient.TryExecute(fixture.Options.GmPort, "infinite-fatigue off", out _), "超星空回归关闭无限疲劳");
+            long Tickets(long id) => (long)fixture.Query("SELECT coalesce(sum(json_extract(item_core,'$.Value')),0) FROM character_inventory_items WHERE character_id=$p0 AND json_extract(item_core,'$.ItemId')=3330", id)[0][0];
             Character cosmoCharacter;
             using (var owner = new AccountOwners().Acquire(fixture.Options.DevelopmentAccount, () => { }))
             {
@@ -248,7 +259,7 @@ internal static partial class FormalDungeonTcpTests
                 var current = repository.LoadCharacter(owner, cosmoCharacter.Slot);
                 That(resources.ItemResources.RecoveryConsumables.TryGet(usePass ? 490012682 : 490705256, out var potion) &&
                     potion.BossSelectionBuff is not null, "7191投影使用真实药型资源");
-                var after = current.Inventory with { BossSelectionBuff = new(usePass ? 490012682 : 490705256,
+                var after = current.Inventory with { Gold = 50000, GoldCarryLimit = 1000000, BossSelectionBuff = new(usePass ? 490012682 : 490705256,
                     usePass ? 2 : 1, DailyBoosterUsage.NextReset(DateTimeOffset.UtcNow).ToUnixTimeMilliseconds(), potion.BossSelectionBuff!) };
                 repository.CommitInventory(owner, current, new(current.Inventory, after, "test_boss_projection"));
             }
@@ -299,13 +310,62 @@ internal static partial class FormalDungeonTcpTests
                 peer.Send(37, new byte[8]);
                 peer.Barrier();
                 That(fixture.Snapshot() == loaded, "超星空重复入场及加载不重复扣除或预留实例");
-                VerifyCosmoActualRoute(fixture, peer, resources, information, map, usePass);
+                VerifyCosmoActualRoute(fixture, peer, resources, information, map, usePass, visible);
+                VerifyCosmoPurchases(fixture, peer, visible);
             }
+        }
+    }
+
+    static void VerifyCosmoPurchases(TcpTestFixture fixture, TcpPeer peer, bool visible)
+    {
+        peer.Send(46, DungeonSettlementProtocolTests.Report(peer.Id, 99));
+        var settled = PartyDungeonTcpTests.Drain(peer);
+        That(settled.Any(p => p is { Kind: 0, Opcode: 261 }) && settled.All(p => p.Opcode is not (279 or 34 or 35)),
+            "超星空结算刷新再挑战，不重抽商人或弹翻牌");
+        That(fixture.Query("SELECT count(*) FROM character_dungeon_settlement_receipts WHERE character_id=$p0 AND dungeon_id=7191", peer.Id)
+            is [[1L]], "超星空结算后才复现玩家开店操作");
+        static byte[] Buy(int item, int count) => Build(w => { w.Write(item); w.Write(count); });
+        long Gold() => (long)fixture.Query("SELECT gold FROM characters WHERE id=$p0", peer.Id)[0][0];
+        long Balance(int kind) => (long)fixture.Query("SELECT coalesce(sum(balance),0) FROM account_currency_balances WHERE currency_kind=$p0", kind)[0][0];
+        peer.Send(297, [1]);
+        if (!visible)
+        {
+            peer.Barrier();
+            string before = fixture.Snapshot();
+            peer.Send(296, Buy(3035, 1)); peer.Expect(1, 296, [0, 17, 0]); peer.Barrier();
+            That(fixture.Snapshot() == before, "无商人时拒绝旧报价且不动资产");
+            return;
+        }
+        byte[] quote = peer.Expect(0, 280).Body;
+        That(quote.Length == 48 && U32(quote, 0) == 2, "当局红蓝晶块报价");
+        peer.Send(297, [0]); peer.Barrier();
+        peer.Send(297, [1]); peer.Expect(0, 280, quote); peer.Barrier();
+        foreach (var (id, kind, slot) in new[] { (3035, 5, 356), (3036, 6, 357) })
+        {
+            int at = new[] { 4, 26 }.Single(i => U32(quote, i) == id);
+            long price = U32(quote, at + 5);
+            That(price is >= 90 and <= 110 && U32(quote, at + 9) == 100, "超星空晶块原始报价与库存");
+            int remaining = 100;
+            foreach (int count in id == 3035 ? new[] { 1, 99 } : new[] { 100 })
+            {
+                long gold = Gold() - count * price, balance = Balance(kind) + count;
+                remaining -= count;
+                peer.Send(296, Buy(id, count));
+                byte[] ack = peer.Expect(1, 296).Body;
+                That(ack.Length == 30 && ack[0] == 1 && U32(ack, 1) == gold && U16(ack, 5) == slot &&
+                    U32(ack, 7) == id && U32(ack, 11) == balance && U32(ack, 26) == remaining,
+                    "晶块购买回执含已提交金币、虚拟槽、钱包总量和商店余量");
+                peer.Barrier(p => That(p.Opcode is 14 or 1152, "购买只刷新库存或钱包"));
+                That(Gold() == gold && Balance(kind) == balance, "独立读库验证金币和账号晶块余额");
+            }
+            string exhausted = fixture.Snapshot();
+            peer.Send(296, Buy(id, 1)); peer.Expect(1, 296, [0, 19, 0]); peer.Barrier();
+            That(fixture.Snapshot() == exhausted, "晶块售罄后重放无效");
         }
     }
     // 真实socket沿本次随机终点验收，不通过反复抽取或替换正式资源伪造白斯命中。
     // 三种指定领主和拾取SQL回滚另由受控Session/Handler资源用例完整覆盖。
-    static void VerifyCosmoActualRoute(TcpTestFixture fixture, TcpPeer peer, TcpTestResources resources, byte[] information, byte[] map, bool strongBuff)
+    static void VerifyCosmoActualRoute(TcpTestFixture fixture, TcpPeer peer, TcpTestResources resources, byte[] information, byte[] map, bool strongBuff, bool visible)
     {
         var definition = SelfTestCatalogs.Dungeons(resources.Archive).Get(7191);
         var maze = definition.Mazes.Single(row => row.SourceOrdinal == information[7]);
@@ -345,6 +405,7 @@ internal static partial class FormalDungeonTcpTests
                 if (boss)
                 {
                     bossId = checked((int)U32(map, offset + 8));
+                    peer.Expect(0, 279, BitConverter.GetBytes(visible ? 1003 : 1000));
                     peer.Expect(0, 115, [1, 1, (byte)key, (byte)(key >> 8)]); peer.Expect(0, 31, []);
                     peer.Expect(0, 261, [0]);
                     var items = Enumerable.Range(0, U16(death, 2)).Select(index => (

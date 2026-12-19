@@ -819,6 +819,7 @@ internal static class TcpRegressionTests
         ("epic-book", EpicBookTcpTests.RunAsync),
         ("epic-piece-drops", FormalDungeonTcpTests.RunEpicPiecesAsync),
         ("secret-shop", FormalDungeonTcpTests.RunSecretShopAsync),
+        ("cosmo-secret-shop", FormalDungeonTcpTests.RunCosmoShopAsync),
         ("material-exchange", MaterialExchangeTcpTests.RunAsync),
         ("recipe-craft", RecipeCraftTcpTests.RunAsync),
         ("upgrade-chronicle", UpgradeChronicleTcpTests.RunAsync),
@@ -899,6 +900,7 @@ internal static class TcpRegressionTests
     // 自测已有的定向入口和全量普查按需运行，完整 TCP 只执行网络集成。
     static readonly HashSet<string> TargetedOnly = new(StringComparer.Ordinal)
     {
+        "cosmo-secret-shop",
         "premium-contract-rules",
         "premium-login",
         "support-companions",

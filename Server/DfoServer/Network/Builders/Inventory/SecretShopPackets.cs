@@ -1,3 +1,4 @@
+using DfoServer.Game.Currency;
 using DfoServer.Game.Inventory.Models;
 
 namespace DfoServer.Network.Builders.Inventory;
@@ -30,17 +31,20 @@ internal static class SecretShopPackets
         if (!result.Accepted) return CargoPackets.Ack(result);
         if (purchase is null || result.Receipt is not { } committed)
             throw new InvalidDataException("神秘商店成功缺少库存提交回执");
-        var received = committed.Character.Inventory.Find(purchase.Position) ??
-            throw new InvalidDataException("神秘商店成功缺少已提交商品");
+        var inventory = committed.Character.Inventory;
+        var received = CurrencyWallet.RewardKind(purchase.Core.ItemId) is { } kind &&
+            kind is >= CurrencyKind.BlackCube and <= CurrencyKind.GoldCube
+            ? purchase.Core with { Value = checked((int)CurrencyWallet.Get(inventory, kind)) }
+            : inventory.Find(purchase.Position)?.Core ?? throw new InvalidDataException("神秘商店成功缺少已提交商品");
         using var stream = new MemoryStream();
         using var writer = new BinaryWriter(stream);
         writer.Write((byte)1);
         writer.Write(committed.Character.Inventory.Gold);
         writer.Write(checked((ushort)purchase.Position.Index));
-        writer.Write(received.Core.ItemId);
-        writer.Write(received.Core.Value);
-        writer.Write(received.Core.Attr);
-        writer.Write(received.Core.Durability);
+        writer.Write(received.ItemId);
+        writer.Write(received.Value);
+        writer.Write(received.Attr);
+        writer.Write(received.Durability);
         writer.Write(-1); // 当前PVF全部为金币支付，不消耗额外背包材料。
         writer.Write(0);
         writer.Write(purchase.Remaining);
