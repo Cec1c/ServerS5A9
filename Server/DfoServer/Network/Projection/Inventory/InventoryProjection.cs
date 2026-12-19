@@ -431,6 +431,10 @@ internal sealed partial class InventoryProjection(CharacterStatComputer stats, T
         if (seriaLuckChanged)
             await context.Notify(NotiPacketType.BOOSTER_GAGE, SeriaLuckPackets.Gauge(plan.Before.AccountWallet.SeriaLuck,
                 current.Inventory.AccountWallet.SeriaLuck), "seria_luck_gauge_committed", CanSend);
+        if (plan.CashShopPayment is { Lines.Length: 1 } paid && BlackDiamondOffer.IsOffer(paid.Lines[0].Product) &&
+            plan.Before.AccountWallet.ContractExpiry(BlackDiamondOffer.Contract) != current.BlackDiamondExpiresAt)
+            await context.Notify(NotiPacketType.FATIGUE, FatiguePackets.Current(context.Session.FatigueForClient(current)),
+                "black_diamond_fatigue", CanSend);
         if (!plan.Before.AccountWallet.PremiumContracts.SequenceEqual(current.Inventory.AccountWallet.PremiumContracts))
         {
             if (context.Premiums is { } premiums) await premiums.ContractsAsync(current, guard: CanSend);

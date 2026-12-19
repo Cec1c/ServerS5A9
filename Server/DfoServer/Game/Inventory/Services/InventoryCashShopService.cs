@@ -46,6 +46,12 @@ internal sealed partial class InventoryCashShopService(ItemCatalog catalog, Cash
             request.PaymentMode != request.Items[0].PaymentMode)
             return InventoryResult.Reject(17) with { RejectReason = "cash_shop_request_mode" };
 
+        bool diamond = request.Items.Any(i => i.CommodityId == BlackDiamondOffer.Commodity) &&
+            BlackDiamondOffer.IsOffer(shop.Product(BlackDiamondOffer.Commodity));
+        if (diamond && (request.Items.Count != 1 || request.CurrencyMode is not (0 or 2) ||
+            request.Items[0] is not { PaymentMode: 0, RelatedItemId: 0, RelatedSlot: 0 }))
+            return InventoryResult.Reject(17) with { RejectReason = "diamond_single_cash_only" };
+
         var products = new List<CashShopProduct>(request.Items.Count);
         var rewards = new List<InventoryReward>(request.Items.Count);
         var avatarRewards = new List<InventoryItem>();
@@ -76,6 +82,10 @@ internal sealed partial class InventoryCashShopService(ItemCatalog catalog, Cash
             if (product is null || product.Count <= 0 ||
                 requested.FirstOptionCount != requested.AvatarChoices.Count || requested.SecondOptionCount != requested.PackageChoices.Count)
                 return InventoryResult.Reject(17);
+            if (diamond && (!BlackDiamondOffer.Matches(product) || shop.Bonus(product.CommodityId).Count != 0 ||
+                shop.IsCouponProduct(product.CommodityId) || !shop.Mileage.CeraOnly.Contains(product.ItemId) ||
+                !catalog.TryGet(product.ItemId, out var title) || !BlackDiamondOffer.IsTitle(title)))
+                return InventoryResult.Reject(17) with { RejectReason = "diamond_catalog_mismatch" };
             bool selectedPackage = requested.FirstOptionCount != 0 || requested.SecondOptionCount != 0;
             if (selectedPackage && product.Section is not ("package" or "regular package" or "community package"))
                 return InventoryResult.Reject(17) with { RejectReason = "cash_shop_package_source" };
@@ -375,8 +385,8 @@ internal sealed partial class InventoryCashShopService(ItemCatalog catalog, Cash
         if (!CanGrantCurrencies(paid, rewards, new CurrencyService(goldLimits).CarryLimit(character)))
             return InventoryResult.Reject(17);
         var grant = InventoryRewardGrantService.TryGrantBatch(character with { Inventory = paid }, rewards,
-            catalog, goldLimits, pieces, now, shopExpiration: shopExpiration, contracts: contracts, allowOverflowMail: true,
-            ignoreUsablePeriod: ignoreUsablePeriod);
+            catalog, goldLimits, pieces, now, shopExpiration: shopExpiration, contracts: contracts, allowOverflowMail: !diamond,
+            ignoreUsablePeriod: !diamond && ignoreUsablePeriod);
         if (!grant.Accepted)
             return grant;
         Deadline(grant.Plan!.CharacterPrecondition?.QualificationExpiresAt);
@@ -390,6 +400,21 @@ internal sealed partial class InventoryCashShopService(ItemCatalog catalog, Cash
         }
 
         var after = grant.Plan!.After with { DevilUses = serviceInventory.DevilUses, PrivilegeService = serviceInventory.PrivilegeService };
+        // 称号从本次购买起算，会员有效期则从当前时间和原截止时间中较晚者起算。
+        if (diamond)
+        {
+            if (actualCera != BlackDiamondOffer.Price || actualToken != 0 || actualHappy != 0 ||
+                !overflow.IsEmpty || !BlackDiamondOffer.GrantedTitle(before, after, now.ToUnixTimeSeconds()))
+                return InventoryResult.Reject(17) with { RejectReason = "diamond_grant_mismatch" };
+            try
+            {
+                var wallet = after.AccountWallet.ActivateContract(BlackDiamondOffer.Contract, BlackDiamondOffer.Seconds, now);
+                if (wallet.ContractExpiry(BlackDiamondOffer.Contract) > ItemExpiration.MaximumUnixTime)
+                    return InventoryResult.Reject(17) with { RejectReason = "diamond_time_limit" };
+                after = after with { AccountWallet = wallet, StaminaUntil = 0 };
+            }
+            catch (OverflowException) { return InventoryResult.Reject(17); }
+        }
         // 只合并本次魔王子项，保留普通商品附赠激活的其他契约。
         foreach (var contract in serviceWallet.PremiumContracts.Where(pair => DevilContractPolicy.IsService(pair.Key)))
             after = after with { AccountWallet = after.AccountWallet with { Contracts = after.AccountWallet.PremiumContracts.SetItem(contract.Key, contract.Value) } };

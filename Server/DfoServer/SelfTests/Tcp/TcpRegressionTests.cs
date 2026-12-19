@@ -677,6 +677,7 @@ internal static class TcpRegressionTests
         ("shop", ShopTcpTests.RunAsync),
         ("anton-entry-material", ShopTcpTests.RunAntonEntryMaterialAsync),
         ("cash-shop", CashShopTcpTests.RunAsync),
+        ("diamond-shop", CashShopTcpTests.DiamondAsync),
         ("privilege-service", CashShopTcpTests.PrivilegeAsync),
         ("battle-pass-skill-material", async (_, _, resources) =>
         {
