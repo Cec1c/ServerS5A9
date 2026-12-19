@@ -1,6 +1,20 @@
 # 验证记录与现状说明
 
-本文件区分记录两类验证事实：**公开初始化本地检查（2026-12-09）** 与 **历史基线参考（2026-12-03）**。禁止将历史记录、编译成功或 `SKIP` 项宣称为当前全量回归通过。
+## 无 PVF 诊断（2026-12-19）
+
+诊断基线为 `c2ddae6`。Windows 使用 .NET SDK 10.0.401，Linux 使用 .NET 10 SDK 容器。两端均未加载游戏资源。
+
+| 检查 | 结果 | 范围 |
+| --- | --- | --- |
+| `--selftest-registration` | **PASS，28/28** | Windows 与 Linux 均通过，已纳入 .NET CI |
+| `PreyTeamProtocolTests` | **PASS** | `main` 已修正普通普雷创建者的位置断言，旧版第 117 行失败仅见下方历史记录 |
+| `--selftest-core` 常规执行 | **FAIL** | 两端均在 `CharacterRepository.Deletion.cs:116` 读取 `"Wedding": null` 时停止 |
+| `RunCoreAsync` 隔离诊断 | **518/543 项未报错，25 项失败** | 临时副本在单项失败后继续运行，串行耗时 906 秒 |
+
+全扫的 518 项按顶层调用未抛错统计。其中边车二进制和 PVF 缺失分别导致 `PartyRelaySidecarTests` 与 `RaidSongQuotaTests.RunCoreResources` 报告 `SKIP`，这两项未完成相应场景验证。
+待处理内容包括 `character_tutorial_read_flags` 的复制规则缺口、旧库迁移夹具、期限规则以及协议预期。详见 [已知问题](KNOWN_ISSUES.md)。
+
+以下两节保留早期快照的原始验证范围。
 
 ## 1. 公开初始化本地验证（2026-12-09）
 
@@ -23,7 +37,7 @@
 | 三项目 Release 构建 | 通过，退出码 0 | 0 警告、0 错误（`DfoServer`、`PvfLib`、`ArchitectureCheck`；早于 Dec 8–9 MariaDB/边车改动） |
 | 架构工具自测 | 通过，退出码 0 | `PASS 21 architecture assertions` |
 | `--help` 与 `--selftest-tcp-list-json` | 通过，退出码 0 | 入口与 TCP 测试注册表可用（未执行 TCP 套件） |
-| `--selftest-core` | **失败，退出码 1** | 停在 `PreyTeamProtocolTests.cs:117`（见下方与 `docs/KNOWN_ISSUES.md`） |
+| `--selftest-core` | **失败，退出码 1** | 停在 `PreyTeamProtocolTests.cs:117`（已在 main 修复） |
 
 历史基线核心自测首个错误（导出副本与原部署程序集均在同一位置复现）：
 

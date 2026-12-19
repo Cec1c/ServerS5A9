@@ -8,6 +8,10 @@
 - 是否涉及数据库 Schema / 迁移（SQLite 与 MariaDB 10.11+ 兼容性）：
 - 是否依赖特定客户端版本、PVF 或外部配置：
 
+## 变更记录 / Change note
+
+<!-- 填写新增的 changelog.d/YYYYMMDD-<slug>.<type>.md 路径，保留历史片段。 -->
+
 ## 验证记录 / Validation
 
 <!-- 如实填写实际执行过的命令与状态（PASS / FAIL / SKIP / 未执行）；不可将 SKIP 或仅编译写成全量通过。 -->
@@ -16,9 +20,13 @@
 | --- | --- | --- |
 | `dotnet build ServerS5A9.slnx -c Release` | | |
 | `dotnet run --project Tools/ArchitectureCheck/ArchitectureCheck.csproj -c Release --no-build` | | |
+| `--selftest-admin` | | 单独注明 MariaDB 集成结果 |
+| `--selftest-registration` | | |
 | `cargo test --manifest-path Tools/PartyRelaySidecar/Cargo.toml --locked` | | |
 | `docker compose --env-file .env.example config --quiet` / `docker build` | | |
 | `python scripts/check_public_hygiene.py` | | |
+| `python -m unittest discover -s scripts -p "test_*.py" -v` | | |
+| `python scripts/check_changelog_fragments.py --base origin/main` | | |
 | 专项回归 / `--selftest-tcp` | | |
 
 ## 提交前自检 / Checklist

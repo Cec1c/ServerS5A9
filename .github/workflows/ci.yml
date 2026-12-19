@@ -15,8 +15,74 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  scope:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      dotnet: ${{ steps.select.outputs.dotnet }}
+      rust: ${{ steps.select.outputs.rust }}
+      docker: ${{ steps.select.outputs.docker }}
+      changelog: ${{ steps.select.outputs.changelog }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Select builds
+        id: select
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            python3 scripts/ci_scope.py --base "$BASE_SHA"
+          else
+            python3 scripts/ci_scope.py --full
+          fi
+
+  hygiene-guard:
+    name: Python Syntax & Public Hygiene Guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+
+      - name: Run public repository hygiene guard
+        run: python scripts/check_public_hygiene.py
+
+      - name: Compile-check Python scripts
+        run: python -m py_compile Tools/DbMigrate/*.py scripts/*.py
+
+      - name: Test governance guards
+        run: python -m unittest discover -s scripts -p "test_*.py" -v
+
+      - name: Validate changelog fragments
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            python scripts/check_changelog_fragments.py --base "$BASE_SHA"
+          else
+            python scripts/check_changelog_fragments.py
+          fi
+
   dotnet-verify:
     name: .NET 10 Build & Architecture Check
+    needs: scope
+    if: needs.scope.outputs.dotnet == 'true'
+    timeout-minutes: 20
     runs-on: ubuntu-latest
     services:
       mariadb:
@@ -31,10 +97,12 @@ jobs:
           --health-interval=10s --health-timeout=5s --health-retries=10
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Setup .NET 10 SDK
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
           dotnet-version: "10.0.x"
 
@@ -47,10 +115,13 @@ jobs:
       - name: Run ArchitectureCheck self-test
         run: dotnet run --project Tools/ArchitectureCheck/ArchitectureCheck.csproj -c Release --no-build
 
-      - name: Run admin API and registration self-tests
+      - name: Run admin API self-tests with MariaDB
         env:
           S5A9_ADMIN_TEST_MARIADB: "Server=127.0.0.1;Port=3306;Database=s5a9_admin_test_ci;Uid=root;Pwd=change_me;"
         run: dotnet ./Server/DfoServer/bin/Release/net10.0/DfoServer.dll --selftest-admin
+
+      - name: Run registration self-tests
+        run: dotnet ./Server/DfoServer/bin/Release/net10.0/DfoServer.dll --selftest-registration
 
       - name: Smoke-test CLI help and TCP test registry
         run: |
@@ -60,13 +131,20 @@ jobs:
 
   rust-sidecar:
     name: Rust PartyRelay Sidecar
+    needs: scope
+    if: needs.scope.outputs.rust == 'true'
+    timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Setup Rust stable
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
 
       - name: Check sidecar crate
         run: cargo check --manifest-path Tools/PartyRelaySidecar/Cargo.toml --locked
@@ -74,36 +152,17 @@ jobs:
       - name: Run sidecar unit tests
         run: cargo test --manifest-path Tools/PartyRelaySidecar/Cargo.toml --locked
 
-  hygiene-guard:
-    name: Python Syntax & Public Hygiene Guard
-    runs-on: ubuntu-latest
-    env:
-      PYTHONDONTWRITEBYTECODE: "1"
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Run public repository hygiene guard
-        run: python scripts/check_public_hygiene.py
-
-      - name: Compile-check Python scripts
-        run: |
-          python -m py_compile \
-            Tools/DbMigrate/generate_mariadb_schema.py \
-            Tools/DbMigrate/migrate_sqlite_to_mariadb.py \
-            scripts/check_public_hygiene.py
-
   docker-build:
     name: Docker Compose & Multi-Stage Image Build
+    needs: scope
+    if: needs.scope.outputs.docker == 'true'
+    timeout-minutes: 20
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Validate Docker Compose manifests
         run: |
@@ -117,3 +176,30 @@ jobs:
         run: |
           docker run --rm servers5a9:ci --help
           docker run --rm --entrypoint /usr/local/bin/dnf95-party-relay servers5a9:ci --help
+
+  ci-required:
+    name: ci-required
+    if: always()
+    needs: [scope, hygiene-guard, dotnet-verify, rust-sidecar, docker-build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify all required and selected jobs passed
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+
+          results = json.loads(os.environ["RESULTS"])
+          outputs = results["scope"]["outputs"]
+          expected = {"scope": "success", "hygiene-guard": "success"}
+          for job, key in (("dotnet-verify", "dotnet"), ("rust-sidecar", "rust"), ("docker-build", "docker")):
+              expected[job] = {"true": "success", "false": "skipped"}[outputs[key]]
+          for job, status in expected.items():
+              actual = results[job]["result"]
+              print(f"{job}: {actual} (expected {status})")
+              if actual != status:
+                  raise SystemExit(1)
+          PY
